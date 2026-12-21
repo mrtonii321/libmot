@@ -53,9 +53,13 @@ export async function onRequestPost(context) {
       },
       body: JSON.stringify(row),
     });
-    if (!r.ok) return json({ ok: false }, 502);
+    if (!r.ok) {
+      const detail = await r.text();
+      return json({ ok: false, status: r.status, detail }, 502);
+    }
+
     return json({ ok: true });
   } catch (e) {
-    return json({ ok: false }, 502);
+    return json({ ok: false, error: String(e) }, 502);
   }
 }
