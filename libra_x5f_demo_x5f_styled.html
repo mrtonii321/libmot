@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unofficial demo chat</title>
+<meta name="description" content="Unofficial demo of a customer-care chat for Libra Motors. Not affiliated with Libra Motors.">
+<style>
+:root{--bg:#f7f8f9;--card:#ffffff;--fg:#1a1a1a;--muted:#5b5b5b;--line:#e5e0e0;--bot:#ffffff;--me:#b82106;--me-fg:#ffffff;--accent:#b82106;--accent-dark:#951901;--warn:#951901}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#8ab4f8;--me-fg:#101010;--accent:#8ab4f8;--warn:#f0c674;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#8ab4f8;--me-fg:#101010;--accent:#8ab4f8;--warn:#f0c674;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column}
+header{padding-block:12px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px;margin:0}
+.label{color:var(--warn);font-size:13px;margin:2px 0 0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#log{flex:1;overflow-y:auto;padding-block:12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.msg{max-width:92%;padding:10px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:var(--bot);border:1px solid var(--line);align-self:flex-start}
+.me{background:var(--me);color:var(--me-fg);align-self:flex-end}
+.note{color:var(--muted);font-size:13px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:var(--card)}
+.card b{display:block}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer;min-height:36px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.primary:hover{background:var(--accent-dark)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+form{display:flex;gap:8px;padding-block:10px;border-top:1px solid var(--line);background:var(--card)}
+input[type=text]{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.counter{font-size:12px;color:var(--muted);align-self:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Unofficial demo chat</h1>
+    <button id="startover" type="button">Start over</button>
+  </div>
+  <p class="label">Not affiliated with Libra Motors. Built to show how a Libra customer-care chat could work.</p>
+</header>
+
+<div id="log" aria-live="polite"></div>
+
+<form id="form" autocomplete="off">
+  <input type="text" id="input" maxlength="140" placeholder="Type a place, a question, or MENU" aria-label="Type your message">
+  <button class="primary" type="submit" id="send">Send</button>
+</form>
+<footer style="padding:8px 0 10px;text-align:center;font-size:12px;color:var(--muted)">Built by Assista</footer>
+
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+const D = window.LIBRA_DATA;
+const CS = "09031565022";
+const MAIN = "02017001080";
+const FAR_KM = 50;
+const BOOKING_PAGE = "https://libmot.com";
+const TERMS_PAGE = "https://libmot.com/terms";
+const SIGNUP = "https://libmot.com/signup?source=student";
+const WARN_MS = 18*60*1000, CLOSE_MS = 20*60*1000;
+
+const $ = id => document.getElementById(id);
+const log = $("log");
+let session = newSession();
+let gps = null;               // in memory only, never saved
+let mode = null;              // null | 'suggest' | 'policy'
+let failCount = 0, lastFailed = null;
+let closed = false;
+let idleWarn = null, idleClose = null;
+
+function newSession(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "s-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+}
+function norm(s){ return String(s||"").trim().toLowerCase().replace(/\s+/g," "); }
+function stripDigits(s){ return String(s).replace(/\d/g,"").slice(0,100); }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function hav(lat1,lng1,lat2,lng2){
+  const R=6371, t=d=>d*Math.PI/180;
+  const a=Math.sin(t(lat2-lat1)/2)**2+Math.cos(t(lat1))*Math.cos(t(lat2))*Math.sin(t(lng2-lng1)/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+// ---------- logging (silent, aggregated, no personal data) ----------
+function record(kind, feature, answer, text){
+  try{
+    fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({kind, feature, answer, text: text ? stripDigits(text) : undefined, session})
+    }).catch(()=>{});
+  }catch(e){}
+}
+
+// ---------- chat output ----------
+function scrollDown(){ log.scrollTop = log.scrollHeight; }
+function addMsg(html, cls){
+  const d=document.createElement("div");
+  d.className="msg "+cls;
+  d.innerHTML=html;
+  log.appendChild(d);
+  scrollDown();
+  return d;
+}
+function bot(html, buttons){
+  const d=addMsg(html,"bot");
+  if (buttons && buttons.length){
+    const row=document.createElement("div"); row.className="btns";
+    buttons.forEach(b=>{
+      const el=document.createElement("button");
+      el.type="button"; el.textContent=b.label;
+      if (b.primary) el.className="primary";
+      el.addEventListener("click",()=>{ resetIdle(); b.action(); });
+      row.appendChild(el);
+    });
+    d.appendChild(row);
+  }
+  scrollDown();
+  return d;
+}
+function linkBtn(label, url){ return {label, action:()=>window.open(url,"_blank","noopener")}; }
+function menuBtn(){ return {label:"MENU", action:()=>showWelcome(true)}; }
+
+function cardHtml(t, km){
+  const dist = km==null ? "" : `<div class="note">${km.toFixed(1)} km straight-line</div>`;
+  const phone = `<div>Phone: ${esc(t.phone || MAIN)}</div>`;
+  return `<div class="card"><b>${esc(t.name)}</b>${dist}<div>${esc(t.address||"")}</div>${phone}</div>`;
+}
+function directionsBtn(t){ return t.directions_url ? [linkBtn("Directions", t.directions_url)] : []; }
+
+// ---------- menus ----------
+function showWelcome(fromMenu){
+  mode=null;
+  if (fromMenu) record("menu","menu");
+  bot(
+    "Find your nearest terminal, check if your route is listed, or get help with booking and policies.<br><br>" +
+    "What do you need help with?<br>" +
+    "<span class='note'>You can also type a place, for example Owerri, or a question, for example boarding time. Type MENU anytime to see these options.</span>",
+    [
+      {label:"Booking", action:()=>{record("menu","Booking");showBooking();}},
+      {label:"Check fares and times", action:()=>{record("menu","Check fares and times");showFares();}},
+      {label:"Find a terminal", action:()=>{record("menu","Find a terminal");showFind();}},
+      {label:"Student discount", action:()=>{record("menu","Student discount");showStudent();}},
+      {label:"Complaints and enquiries", action:()=>{record("menu","Complaints and enquiries");showComplaints();}},
+      {label:"Start over", action:startOver}
+    ]);
+}
+function showBooking(){
+  bot("What do you need help with?",[
+    {label:"Book a trip", action:showBookATrip},
+    {label:"Track my booking", action:showTracking},
+    {label:"Reschedule", action:showReschedule},
+    {label:"Reroute", action:showReroute},
+    menuBtn(), {label:"Start over", action:startOver}
+  ]);
+}
+function showComplaints(){
+  bot("How can I help?",[
+    {label:"Complaint form", action:showComplaintForm},
+    {label:"Customer service numbers", action:showCustomerService},
+    {label:"Policy questions", action:showPolicyPrompt},
+    {label:"Suggest a feature", action:showSuggest},
+    menuBtn(), {label:"Start over", action:startOver}
+  ]);
+}
+function showFind(){
+  mode=null;
+  bot("Find a terminal. Use your location, or type a place. For a trip, type the two places like \"Berger to Owerri\".",[
+    {label:"Use my location", action:useLocation},
+    menuBtn(), {label:"Start over", action:startOver}
+  ]);
+}
+
+// ---------- placeholders with votes ----------
+function vote(feature, label){
+  return {label, action:()=>{ record("vote", feature, label); bot("Thanks, that's counted. Type MENU for options."); }};
+}
+function voteButtons(feature){
+  return [
+    {label:"Yes, I want it", action:()=>{ record("vote",feature,"yes"); bot("Thanks, that's counted. Type MENU for options."); }},
+    {label:"No, not needed", action:()=>{ record("vote",feature,"no"); bot("Thanks, that's counted. Type MENU for options."); }},
+    menuBtn()
+  ];
+}
+function askVote(feature){
+  bot("Would you want this inside the chat?", voteButtons(feature));
+}
+function showBookATrip(){
+  record("menu","Book a trip");
+  bot("Not available in this demo. Booking is on libmot.com or the Libmot app. Pick your date, destination and number of persons, choose your seats and pay by bank card.<br>I can't take payment here.",
+    [linkBtn("Open libmot.com", BOOKING_PAGE)]);
+  askVote("book_trip");
+}
+function showFares(){
+  record("menu","Check fares and times");
+  bot("Not available in this demo. You don't need to buy a ticket to see prices. On libmot.com or the Libmot app, pick your date, destination and number of persons to view available trips and fares.",
+    [linkBtn("Open libmot.com", BOOKING_PAGE)]);
+  askVote("fares_and_times");
+}
+function showTracking(){
+  record("menu","Track my booking");
+  bot("Not available in this demo. From the published steps:<br>" +
+    "- Have your booking reference? Take it to the online booking agent at your departure terminal for a printed ticket.<br>" +
+    "- Lost your reference? Be at the terminal 2 hours before departure with evidence of bank debit, your name and your mobile number.<br>" +
+    "- Debited but no ticket? You'll get an email and SMS about the unsuccessful payment. Work with your bank for a refund and contact customer service on 09031565022 or 02017001080.<br>" +
+    "Please don't share card or payment details in this chat.");
+  askVote("track_booking");
+}
+function showReschedule(){
+  record("menu","Reschedule");
+  bot("Not available in this demo. Libra's Terms say:<br>" +
+    "\u201CRescheduling a round trip would attract an additional fare (after a duration of one month) if ticket prices have been increased at the desired travel date, the passenger would no longer be entitled to the round trip ticket discount and would also be expected to pay a rescheduling fee.\u201D<br>" +
+    "\u201CAlso, note that all tickets have a stipulated timeline before the expiration of such ticket.\u201D<br>" +
+    "\u201CRescheduling a round trip with no additional ticket price except for a rescheduling fee would be valid for a period of only one (1) month (inclusive of the discount) after which there would be no discount on such tickets.\u201D<br>" +
+    "\u201CRescheduling a one way trip with no additional ticket price except for a rescheduling fee would be valid for a period of only one (1) month. After the expiration of one (1) month, the ticket still remains valid for an additional given period of One (1) full year after which it will be terminated..\u201D<br>" +
+    "\u201CKindly note that these conditions also apply when a passenger wishes to re-route or reschedule a one way trip and the above discounts are not applicable for such trips.\u201D<br>" +
+    "The discount amounts are not shown in this chat.<br>" +
+    "To reschedule in person, visit the nearest terminal or call customer service on 09031565022. Online bookings are final and cannot be cancelled.",
+    [linkBtn("Full terms", TERMS_PAGE)]);
+  askVote("reschedule");
+}
+function showReroute(){
+  record("menu","Reroute");
+  bot("Not available in this demo. Libra's Terms say:<br>" +
+    "\u201CHowever, when a passenger wishes to re-route a round trip, such passenger would no longer be privileged to any discount when tickets are booked either online or at the terminals.\u201D<br>" +
+    "\u201CKindly note that these conditions also apply when a passenger wishes to re-route or reschedule a one way trip and the above discounts are not applicable for such trips.\u201D<br>" +
+    "The discount amounts are not shown in this chat.<br>" +
+    "To reroute in person, visit the nearest terminal or call customer service on 09031565022. Online bookings are final and cannot be cancelled.",
+    [linkBtn("Full terms", TERMS_PAGE)]);
+  askVote("reroute");
+}
+function showSeat(){
+  record("typed","seat availability");
+  bot("Not available in this demo. Seats show when you select your trip on libmot.com or the Libmot app. Seat preferences cannot be guaranteed.",
+    [linkBtn("Open libmot.com", BOOKING_PAGE)]);
+  askVote("seat_selection");
+}
+function showStudent(){
+  bot("Sign up at libmot.com/signup?source=student. The discount can only be used once per day, and you must present a valid EPN card/no. Misuse may lead to full fare payment. Libra reserves the right to validate and revoke discounts. For anything else about it, please ask customer service on 09031565022.",
+    [linkBtn("Sign up", SIGNUP)]);
+}
+function showComplaintForm(){
+  record("menu","Complaint form");
+  bot("For a complaint, suggestion or accolade, go to libmot.com and open the tab named \"complaint form\", then fill the form.",
+    [linkBtn("Open libmot.com", BOOKING_PAGE)]);
+}
+function showCustomerService(){
+  record("menu","Customer service numbers");
+  bot("Customer service: " + CS + "<br>Main line: " + MAIN + "<br>Email: customercare@libmot.com");
+}
+function showPolicyPrompt(){
+  mode="policy";
+  bot("Ask me about a policy, for example boarding time, lost booking reference, book on hold, payment timing, luggage search or power banks. Just type your question.");
+}
+function showSuggest(){
+  mode="suggest";
+  bot("Tell me one feature you would like, in your own words, up to 140 characters. Please don't share card, bank, PIN or OTP details.");
+}
+
+// ---------- find a terminal ----------
+function sensitive(t){
+  return /(\d[ -]?){12,}/.test(t) || /\b(pin|otp|cvv)\b/i.test(t) || /account number|bank account/i.test(t);
+}
+function aliasMatches(text){
+  const q = norm(text);
+  return D.terminals.filter(t => norm(t.name)===q || (t.aliases||[]).some(a => norm(a)===q));
+}
+function onitshaRule(text){
+  const q = norm(text);
+  if (q==="onitsha") return D.terminals.filter(t=>t.id==="onitsha"||t.id==="delta-onitsha");
+  return null;
+}
+function showAliasCards(list, typed){
+  let special = onitshaRule(typed);
+  if (special) list = special;
+  bot("I read this as a Libra terminal name.<br>" + list.map(t=>cardHtml(t,null)).join(""),
+    list.length===1 ? directionsBtn(list[0]) : []);
+  record("lookup","terminal name", "matched", typed);
+}
+
+function resolveStopKeys(text, role){
+  const q = norm(text);
+  const keys = Object.keys(D.stops);
+  let out = [];
+  if (role==="dest"){
+    if (q==="owerri") out = keys.filter(k=>D.stops[k].name==="Owerri" && D.stops[k].state==="Imo");
+    else if (q==="asaba") out = keys.filter(k=>k==="Delta-Asaba-Headbridge");
+    else if (q==="port harcourt" || q==="portharcourt" || q==="ph") out = keys.filter(k=>/port.?harcourt/i.test(D.stops[k].name) && !/owerri/i.test(k));
+    else if (q==="lagos") out = keys.filter(k=>D.stops[k].state==="Lagos");
+  }
+  if (!out.length){
+    out = keys.filter(k=> norm(D.stops[k].name)===q || norm(k.replace(/-/g," "))===q);
+  }
+  return out.filter(k => role==="dest" ? D.stops[k].is_destination!==false : D.stops[k].is_origin!==false);
+}
+
+function destinationTerminals(destKeys){
+  return D.terminals.filter(t => {
+    const routes = D.routes[t.booking_stop] || [];
+    return destKeys.some(k => routes.includes(k));
+  });
+}
+
+function answerNearest(lat, lng, label, destText){
+  let candidates = D.terminals;
+  let destKeys = null;
+  if (destText){
+    destKeys = resolveStopKeys(destText,"dest");
+    if (!destKeys.length){
+      bot("That place is not in the booking list I have. Please check the booking page or call customer service on " + CS + ".");
+      record("unresolved","destination", "not in routes", destText);
+      return;
+    }
+    candidates = destinationTerminals(destKeys);
+    if (!candidates.length){
+      bot("I don't see " + esc(destText) + " from any terminal in the booking list I have. Please check the booking page or call customer service on " + CS + ".");
+      record("lookup","destination","no terminal", destText);
+      return;
+    }
+  }
+  const ranked = candidates.map(t=>({t, km: hav(lat,lng,t.latitude,t.longitude)})).sort((a,b)=>a.km-b.km);
+  const overall = D.terminals.map(t=>({t, km: hav(lat,lng,t.latitude,t.longitude)})).sort((a,b)=>a.km-b.km)[0].t;
+  const first = ranked[0];
+  const isGps = label==null;
+  let html = "";
+  if (isGps){
+    html += "Nearest Libra terminal from your location";
+  } else {
+    html += "I read this as <b>" + esc(label) + "</b>.<br>Nearest Libra terminal";
+  }
+  if (destText) html += " that lists " + esc(destText);
+  html += ": <b>" + esc(first.t.name) + "</b>, " + first.km.toFixed(1) + " km straight-line";
+  if (!isGps) html += " from the centre of " + esc(label.split(",")[0]);
+  html += ".";
+  if (destText && !candidates.includes(overall)) html += "<br>Closer terminals don't list " + esc(destText) + ".";
+  html += "<div class='card'><b>" + esc(first.t.name) + "</b><div>" + esc(first.t.address||"") + "</div><div>Phone: " + esc(first.t.phone||MAIN) + "</div></div>";
+  ranked.slice(1,3).forEach(x=>{ html += "<div class='card'><b>" + esc(x.t.name) + "</b><div class='note'>" + x.km.toFixed(1) + " km straight-line</div><div>" + esc(x.t.address||"") + "</div><div>Phone: " + esc(x.t.phone||MAIN) + "</div></div>"; });
+  if (first.km > FAR_KM) html += "<br>That's far from our terminals. Check the booking list for your route.";
+  bot(html, directionsBtn(first.t).concat([menuBtn()]));
+  record("lookup", isGps ? "gps" : "typed", "nearest", isGps ? null : label);
+}
+
+function useLocation(){
+  if (!navigator.geolocation){ bot("Location is not available in this browser. Type a place instead."); return; }
+  bot("Getting your location…");
+  navigator.geolocation.getCurrentPosition(p=>{
+    gps = {lat:p.coords.latitude, lng:p.coords.longitude};
+    answerNearest(gps.lat, gps.lng, null, null);
+  }, ()=>bot("Location permission was declined. Type a place instead."));
+}
+
+function noMatch(text){
+  if (lastFailed!==null && norm(lastFailed)===norm(text)) failCount++; else failCount=1;
+  lastFailed = text;
+  record("unresolved","place", failCount===1 ? "stage a" : "stage b", text);
+  if (failCount===1){
+    bot("I couldn't find that place. Could you type it again, or use your location?", [{label:"Use my location", action:useLocation}, menuBtn()]);
+  } else {
+    bot("I can't place that. You can share your location, check the booking page, or call customer service on " + CS + ".",
+      [{label:"Use my location", action:useLocation}, linkBtn("Booking page", BOOKING_PAGE), menuBtn()]);
+    failCount=0; lastFailed=null;
+  }
+}
+
+async function geocode(q){
+  const r = await fetch("/api/geocode?q="+encodeURIComponent(q));
+  if (!r.ok) throw new Error("lookup");
+  return (await r.json()).hits || [];
+}
+
+async function findTerminal(origin, destText){
+  const alias = aliasMatches(origin);
+  if (alias.length || onitshaRule(origin)){
+    showAliasCards(onitshaRule(origin) || alias, origin);
+    return;
+  }
+  bot("Looking up…");
+  let hits;
+  try { hits = await geocode(origin); }
+  catch(e){ bot("The place lookup is not responding. Please try again in a moment, or type MENU."); return; }
+  const seen = new Set();
+  hits = hits.filter(h=>{ const k=h.display_name.split(",").slice(0,3).join(",").toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; })
+             .filter(h=>h.cc==="ng" || h.cc==="");
+  if (!hits.length){ noMatch(origin); return; }
+  if (hits.length===1){
+    failCount=0; lastFailed=null;
+    const label = hits[0].display_name.split(",").slice(0,3).map(s=>s.trim()).join(", ");
+    answerNearest(hits[0].lat, hits[0].lon, label, destText);
+    return;
+  }
+  const opts = hits.slice(0,3);
+  bot("I found a few places with that name. Which one?", opts.map((h,i)=>({
+    label: h.display_name.split(",").slice(0,3).map(s=>s.trim()).join(", "),
+    action: ()=>{ record("ambiguity","option "+(i+1)); failCount=0; lastFailed=null;
+      const label = h.display_name.split(",").slice(0,3).map(s=>s.trim()).join(", ");
+      answerNearest(h.lat, h.lon, label, destText); }
+  })).concat([{label:"None of these", action:()=>{ record("ambiguity","none"); noMatch(origin); }}]));
+}
+
+function routeCheck(a, b){
+  const oKeys = resolveStopKeys(a,"origin");
+  const dKeys = resolveStopKeys(b,"dest");
+  if (!oKeys.length || !dKeys.length) return false;
+  const A = D.stops[oKeys[0]].name, B = D.stops[dKeys[0]].name;
+  const forward = oKeys.some(o => (D.routes[o]||[]).some(d => dKeys.includes(d)));
+  if (forward){
+    bot("Yes, " + esc(A) + " to " + esc(B) + " is on the booking list I have. Check your date on libmot.com or the app for times and fares.",
+      [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+    return true;
+  }
+  const back = dKeys.some(d => (D.routes[d]||[]).some(o => oKeys.includes(o)));
+  if (back){
+    bot("I don't see " + esc(A) + " to " + esc(B) + " in the booking list I have, though " + esc(B) + " to " + esc(A) + " is listed. Please check the booking page for your date, or ask customer service on " + CS + ".");
+    return true;
+  }
+  bot("I don't see " + esc(A) + " to " + esc(B) + " in the booking list I have. Please check the booking page for the latest routes, or ask customer service on " + CS + ".");
+  return true;
+}
+
+// ---------- policies ----------
+function words(s){ return norm(s).replace(/[^a-z0-9 ]/g," ").split(" ").filter(w=>w.length>2); }
+function answerPolicy(text){
+  const q = words(text);
+  const pool = D.policies.concat(D.faqs.map(f=>({id:f.id,title:f.question,answer:f.answer})));
+  let best=null, score=0;
+  pool.forEach(p=>{
+    const hay = new Set(words(p.title+" "+p.answer));
+    const s = q.filter(w=>hay.has(w)).length;
+    if (s>score){ score=s; best=p; }
+  });
+  record("typed","policy question", score>0 ? "answered" : "no answer", text);
+  if (!best || score===0){
+    bot("I don't have that in the published policies. Please ask customer service on " + CS + ".", [menuBtn()]);
+    return;
+  }
+  if (/₦|\bN\d|\bkg\b|kilogram/i.test(best.answer)){
+    bot("For the amount, please check the booking page or call customer service on " + CS + ".", [menuBtn()]);
+    return;
+  }
+  bot(esc(best.answer) + "<br><span class='note'>Type MENU for options.</span>");
+}
+
+// ---------- input handling ----------
+function handle(text){
+  const t = text.trim();
+  if (!t) return;
+  if (closed){ return; }
+  if (sensitive(t)){
+    bot("Please don't share card, bank or PIN details in this chat.");
+    return;
+  }
+  resetIdle();
+  const q = norm(t);
+  if (q==="menu"){ showWelcome(true); return; }
+  if (q==="start over"){ startOver(); return; }
+  if (mode==="suggest"){
+    if (t.length>140){ bot("Please keep it to 140 characters."); return; }
+    record("suggest","feature", null, t);
+    mode=null;
+    bot("Thanks. Your suggestion has been counted. Type MENU for options.");
+    return;
+  }
+  if (mode==="policy"){ answerPolicy(t); return; }
+  if (/\b(seat|seats)\b/i.test(t)){ showSeat(); return; }
+  if (/\b(fare|fares|price|how much|ticket)\b/i.test(t) && !/\bto\b/i.test(t)){ showFares(); return; }
+  if (/\b(track|tracking)\b/i.test(t)){ showTracking(); return; }
+  const parts = t.split(/\s+to\s+/i);
+  if (parts.length===2 && parts[0].trim() && parts[1].trim()){
+    const a = parts[0].trim(), b = parts[1].trim();
+    if (routeCheck(a,b)) return;
+    findTerminal(a, b);
+    return;
+  }
+  if (t.endsWith("?") || t.split(" ").length>4){
+    if (aliasMatches(t).length===0){ answerPolicy(t); return; }
+  }
+  findTerminal(t, null);
+}
+
+// ---------- session timing ----------
+function resetIdle(){
+  if (closed) return;
+  clearTimeout(idleWarn); clearTimeout(idleClose);
+  idleWarn = setTimeout(()=>bot("Your chat will close in 2 minutes because there's been no activity. Type anything to stay in the chat."), WARN_MS);
+  idleClose = setTimeout(()=>{
+    closed = true;
+    bot("This chat has closed because there was no activity. Tap Start over to begin again.", [{label:"Start over", action:startOver}]);
+    $("input").disabled = true; $("send").disabled = true;
+  }, CLOSE_MS);
+}
+
+function startOver(){
+  session = newSession();
+  gps = null; mode = null; failCount = 0; lastFailed = null; closed = false;
+  $("input").disabled = false; $("send").disabled = false;
+  log.innerHTML = "";
+  showWelcome(false);
+  resetIdle();
+}
+
+$("form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const v = $("input").value;
+  if (!v.trim()) return;
+  if (mode!=="suggest" && !sensitive(v)) addMsg(esc(v), "me");
+  $("input").value = "";
+  handle(v);
+});
+$("startover").addEventListener("click", startOver);
+
+startOver();
+})();
+</script>
+</body>
+</html>
