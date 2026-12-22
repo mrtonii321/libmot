@@ -1,0 +1,1644 @@
+{
+  "meta": {
+    "name": "Libra Motors route table (demo)",
+    "built": "2026-12-01",
+    "source": "Origin-to-destination lists compiled by hand from the libmot.com booking dropdowns (user-supplied), cleaned 2026-12-01.",
+    "status": "DRAFT for demo. Lists are directed: routes[origin] = destinations offered when that origin is selected.",
+    "cleaning": [
+      "Most common spelling used for variants (Mbiama, Agbor, Issele Uku NYSC, umuawulu Mbaukwu NYSC camp).",
+      "Lagos (Alaba) merged from the file section plus user-supplied entries, deduplicated: 36 destinations (matches Okota).",
+      "Mile-2 (6), Nnewi (4) and Enugu/Nsukka (identical 13-item lists) confirmed by user as correct.",
+      "One-off entries kept exactly as on the booking page and flagged one_off."
+    ],
+    "counts": {
+      "stops": 58,
+      "origins": 36,
+      "directed_routes": 539,
+      "terminal_stops": 27
+    },
+    "consistency_check": {
+      "directed_routes_with_a_list_at_both_ends": 452,
+      "reverse_also_listed": 366,
+      "reverse_not_listed": 86,
+      "note": "Mile-2 (6 destinations) was confirmed correct by the user, so these one-way pairs are treated as real booking-system behaviour, not errors."
+    },
+    "revised": "2026-12-10: Lagos rule replaced with nearest-by-distance; destination-matching rules added. Route data unchanged."
+  },
+  "rules": [
+    "Answer route questions only from this file. If a route is not listed, say: 'I don't see that route in the booking list - check the booking page or call 09031565022.' Never say a route does not exist.",
+    "'Do you go to X?': yes if X is a stop in this file (destination or origin). If X is absent from the file, say it is not in the booking list and refer to the booking page. Do not claim anything about places absent from the data (e.g. Abuja).",
+    "'A to B': look up routes[A]. If B is listed, say yes. If A has no origin list but A appears in routes[B], say the data lists B to A and confirm A to B on the booking page.",
+    "Directions are independent. Never assume the reverse of a listed route exists: about 1 in 5 routes with lists at both ends is offered in one direction only (e.g. Aba to Mile 2 is listed from Aba, but Mile 2 does not list Aba).",
+    "Lagos: do not ask 'which area of Lagos'. Terminal answers rank by straight-line distance from the user's departure place (typed origin or shared GPS location) to confirmed terminal pins, using the Terminals KB. When the user names a destination, rank only terminals whose booking_stop lists that destination in routes[]. See the Find a Terminal Spec, sections 3 and 6.",
+    "Never quote fares, times or seat availability from this file. Send the user to the booking page by date, destination and number of persons. Day and night buses both run; availability is on the booking page.",
+    "NYSC camp stops: say availability should be checked on the booking page.",
+    "Stops with kind 'booking_only' have no published address: say pickup point should be confirmed on the booking page or with customer service.",
+    "Destination matching (terminal search): match the typed destination to stops by name, terminal-kind stops first. 'Owerri' means Imo-Owerri only. 'Asaba' as a destination means Delta-Asaba-Headbridge only (Delta-Asaba / Summit road is origin-only). 'Port Harcourt' means both Port Harcourt stops together. 'Lagos' as a destination means all Lagos stops together. Stop keys are case-sensitive.",
+    "Known website error: Rivers-Owerri (Portharcourt) appears once on the booking page and is treated as an error. Never use it to answer any question. It is flagged for the proposal.",
+    "One-off stops (Edo-Benin-ByPass, Lagos-Ataw, Ogun-Ijebu Ode) are matched like any other stop. Make no claim about what they mean.",
+    "Origin lists with no terminal (NYSC camps, Enugu-Nsukka, Ebonyi-Abakaliki, Delta-Asaba / Summit road) are used for route questions only and never produce a terminal card.",
+    "Imo-Anara is a terminal with no route list: never offer it as a departure terminal for a destination. It is shown only when someone types its name.",
+    "Open items are kept in one place: the Find a Terminal Spec, section 'Still open'. This file keeps no list of its own."
+  ],
+  "stops": {
+    "Abia-Aba": {
+      "id": "abia-aba",
+      "name": "Aba",
+      "state": "Abia",
+      "terminal_id": "aba",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Abia-Oriagu": {
+      "id": "abia-oriagu",
+      "name": "Oriagu",
+      "state": "Abia",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Abia-Umuahia": {
+      "id": "abia-umuahia",
+      "name": "Umuahia",
+      "state": "Abia",
+      "terminal_id": "umuahia",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Abia-Umuna NYSC": {
+      "id": "abia-umuna-nysc",
+      "name": "Umuna NYSC",
+      "state": "Abia",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Akwa Ibom-NSIT ATAI (NYSC)": {
+      "id": "akwa-ibom-nsit-atai-nysc",
+      "name": "NSIT Atai (NYSC)",
+      "state": "Akwa Ibom",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": false,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Akwa Ibom-Uyo": {
+      "id": "akwa-ibom-uyo",
+      "name": "Uyo",
+      "state": "Akwa Ibom",
+      "terminal_id": "uyo",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Anambra-Awka": {
+      "id": "anambra-awka",
+      "name": "Awka",
+      "state": "Anambra",
+      "terminal_id": "awka",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Anambra-Azia": {
+      "id": "anambra-azia",
+      "name": "Azia",
+      "state": "Anambra",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Anambra-Ekwulobia": {
+      "id": "anambra-ekwulobia",
+      "name": "Ekwulobia",
+      "state": "Anambra",
+      "terminal_id": "ekwulobia",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Anambra-Ihiala": {
+      "id": "anambra-ihiala",
+      "name": "Ihiala",
+      "state": "Anambra",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Anambra-Nnewi": {
+      "id": "anambra-nnewi",
+      "name": "Nnewi",
+      "state": "Anambra",
+      "terminal_id": "nnewi",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Anambra-Nnobi": {
+      "id": "anambra-nnobi",
+      "name": "Nnobi",
+      "state": "Anambra",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Anambra-ONITSHA": {
+      "id": "anambra-onitsha",
+      "name": "Onitsha",
+      "state": "Anambra",
+      "terminal_id": "onitsha",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Anambra-umuawulu Mbaukwu NYSC camp": {
+      "id": "anambra-umuawulu-mbaukwu-nysc-camp",
+      "name": "Umuawulu Mbaukwu NYSC camp",
+      "state": "Anambra",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Bayelsa-Kolokoma Opo Nysc": {
+      "id": "bayelsa-kolokoma-opo-nysc",
+      "name": "Kolokoma Opo NYSC",
+      "state": "Bayelsa",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Delta-Agbor": {
+      "id": "delta-agbor",
+      "name": "Agbor",
+      "state": "Delta",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Delta-Asaba / Summit road": {
+      "id": "delta-asaba-summit-road",
+      "name": "Asaba (Summit Road)",
+      "state": "Delta",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": true,
+      "is_destination": false,
+      "note": "Origin list exists but this stop never appears as a destination. Confirm with Libra."
+    },
+    "Delta-Asaba-Headbridge": {
+      "id": "delta-asaba-headbridge",
+      "name": "Asaba (Head Bridge)",
+      "state": "Delta",
+      "terminal_id": "delta-onitsha",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Delta-Issele Uku NYSC": {
+      "id": "delta-issele-uku-nysc",
+      "name": "Issele Uku NYSC",
+      "state": "Delta",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Delta-Sapele": {
+      "id": "delta-sapele",
+      "name": "Sapele",
+      "state": "Delta",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Delta-Ughelli": {
+      "id": "delta-ughelli",
+      "name": "Ughelli",
+      "state": "Delta",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Delta-Warri": {
+      "id": "delta-warri",
+      "name": "Warri",
+      "state": "Delta",
+      "terminal_id": "warri",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Ebonyi-Abakaliki": {
+      "id": "ebonyi-abakaliki",
+      "name": "Abakaliki",
+      "state": "Ebonyi",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Ebonyi-Afikpo Abakaliki NYSC": {
+      "id": "ebonyi-afikpo-abakaliki-nysc",
+      "name": "Afikpo Abakaliki NYSC",
+      "state": "Ebonyi",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Edo-Benin": {
+      "id": "edo-benin",
+      "name": "Benin",
+      "state": "Edo",
+      "terminal_id": "benin",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Edo-Benin-ByPass": {
+      "id": "edo-benin-bypass",
+      "name": "Benin-ByPass",
+      "state": "Edo",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true,
+      "one_off": true,
+      "note": "Appears once on the booking page exactly as shown; meaning unconfirmed (proposal list)."
+    },
+    "Edo-Okada NYSC": {
+      "id": "edo-okada-nysc",
+      "name": "Okada NYSC",
+      "state": "Edo",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": false,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Enugu-9th Mile": {
+      "id": "enugu-9th-mile",
+      "name": "9th Mile",
+      "state": "Enugu",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Enugu-Agwu NYSC": {
+      "id": "enugu-agwu-nysc",
+      "name": "Agwu NYSC",
+      "state": "Enugu",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Enugu-Enugu": {
+      "id": "enugu-enugu",
+      "name": "Enugu",
+      "state": "Enugu",
+      "terminal_id": "enugu",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Enugu-Nkwere": {
+      "id": "enugu-nkwere",
+      "name": "Nkwere",
+      "state": "Enugu",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Enugu-Nsukka": {
+      "id": "enugu-nsukka",
+      "name": "Nsukka",
+      "state": "Enugu",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Imo-Anara": {
+      "id": "imo-anara",
+      "name": "Anara",
+      "state": "Imo",
+      "terminal_id": "anara",
+      "kind": "terminal",
+      "is_origin": false,
+      "is_destination": true,
+      "note": "Terminal listed on site but no route list supplied."
+    },
+    "Imo-Awo-mamma": {
+      "id": "imo-awo-mamma",
+      "name": "Awo-mamma",
+      "state": "Imo",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Imo-Eziama Obaire Nysc": {
+      "id": "imo-eziama-obaire-nysc",
+      "name": "Eziama Obaire NYSC",
+      "state": "Imo",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": false,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Imo-Mbaise": {
+      "id": "imo-mbaise",
+      "name": "Mbaise",
+      "state": "Imo",
+      "terminal_id": "mbaise",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Imo-Mbano": {
+      "id": "imo-mbano",
+      "name": "Mbano",
+      "state": "Imo",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Imo-Orlu": {
+      "id": "imo-orlu",
+      "name": "Orlu",
+      "state": "Imo",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Imo-Owerri": {
+      "id": "imo-owerri",
+      "name": "Owerri",
+      "state": "Imo",
+      "terminal_id": "owerri",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Ajah": {
+      "id": "lagos-ajah",
+      "name": "Ajah",
+      "state": "Lagos",
+      "terminal_id": "ajah",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Alaba": {
+      "id": "lagos-alaba",
+      "name": "Alaba",
+      "state": "Lagos",
+      "terminal_id": "alaba",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Ataw": {
+      "id": "lagos-ataw",
+      "name": "Ataw",
+      "state": "Lagos",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true,
+      "one_off": true,
+      "note": "Appears once on the booking page exactly as shown; meaning unconfirmed (proposal list)."
+    },
+    "Lagos-Bariga": {
+      "id": "lagos-bariga",
+      "name": "Bariga",
+      "state": "Lagos",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "Booking-only stop. Not on the website terminals page, so never shown as a terminal card. Route questions only."
+    },
+    "Lagos-Ejigbo": {
+      "id": "lagos-ejigbo",
+      "name": "Ejigbo",
+      "state": "Lagos",
+      "terminal_id": "ejigbo",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Ijesha": {
+      "id": "lagos-ijesha",
+      "name": "Ijesha",
+      "state": "Lagos",
+      "terminal_id": "ijesha",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Ikotun": {
+      "id": "lagos-ikotun",
+      "name": "Ikotun",
+      "state": "Lagos",
+      "terminal_id": "ikotun",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Iyana-Ipaja": {
+      "id": "lagos-iyana-ipaja",
+      "name": "Iyana-Ipaja",
+      "state": "Lagos",
+      "terminal_id": "iyana-ipaja",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Jibowu": {
+      "id": "lagos-jibowu",
+      "name": "Jibowu",
+      "state": "Lagos",
+      "terminal_id": "jibowu",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Mazamaza-Volks": {
+      "id": "lagos-mazamaza-volks",
+      "name": "Maza-Maza (Volks)",
+      "state": "Lagos",
+      "terminal_id": "maza-maza",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Mile-2": {
+      "id": "lagos-mile-2",
+      "name": "Mile 2",
+      "state": "Lagos",
+      "terminal_id": "mile-2",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Lagos-Okota": {
+      "id": "lagos-okota",
+      "name": "Okota",
+      "state": "Lagos",
+      "terminal_id": "okota",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Ogun-Ijebu Ode": {
+      "id": "ogun-ijebu-ode",
+      "name": "Ijebu Ode",
+      "state": "Ogun",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true,
+      "one_off": true,
+      "note": "Appears once on the booking page exactly as shown; meaning unconfirmed (proposal list)."
+    },
+    "Rivers-Mbiama": {
+      "id": "rivers-mbiama",
+      "name": "Mbiama",
+      "state": "Rivers",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Rivers-Nonwa NYSC": {
+      "id": "rivers-nonwa-nysc",
+      "name": "Nonwa NYSC",
+      "state": "Rivers",
+      "terminal_id": null,
+      "kind": "nysc_camp",
+      "is_origin": true,
+      "is_destination": true,
+      "note": "NYSC camp stop. Check the booking page for current availability."
+    },
+    "Rivers-Owerri (Portharcourt)": {
+      "id": "rivers-owerri-portharcourt",
+      "name": "Owerri (Portharcourt)",
+      "state": "Rivers",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true,
+      "one_off": true,
+      "note": "Appears once on the booking page exactly as shown; meaning unconfirmed (proposal list)."
+    },
+    "Rivers-Patani": {
+      "id": "rivers-patani",
+      "name": "Patani",
+      "state": "Rivers",
+      "terminal_id": null,
+      "kind": "booking_only",
+      "is_origin": false,
+      "is_destination": true
+    },
+    "Rivers-Port-Harcourt - Stadium-Road": {
+      "id": "rivers-port-harcourt-stadium-road",
+      "name": "Port Harcourt (Stadium Road)",
+      "state": "Rivers",
+      "terminal_id": "ph-stadium",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    },
+    "Rivers-Port-harcourt - Waterline": {
+      "id": "rivers-port-harcourt-waterline",
+      "name": "Port Harcourt (Waterline)",
+      "state": "Rivers",
+      "terminal_id": "ph-waterline",
+      "kind": "terminal",
+      "is_origin": true,
+      "is_destination": true
+    }
+  },
+  "routes": {
+    "Abia-Aba": [
+      "Anambra-ONITSHA",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Abia-Umuahia": [
+      "Edo-Benin",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Abia-Umuna NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Akwa Ibom-Uyo": [
+      "Ebonyi-Abakaliki",
+      "Edo-Benin",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Owerri",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota",
+      "Ogun-Ijebu Ode"
+    ],
+    "Anambra-Awka": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Anambra-Ekwulobia": [
+      "Edo-Benin",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Anambra-Nnewi": [
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Anambra-ONITSHA": [
+      "Abia-Aba",
+      "Edo-Benin",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Anambra-umuawulu Mbaukwu NYSC camp": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Bayelsa-Kolokoma Opo Nysc": [
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja"
+    ],
+    "Ebonyi-Abakaliki": [
+      "Akwa Ibom-Uyo",
+      "Edo-Benin",
+      "Imo-Owerri",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Ebonyi-Afikpo Abakaliki NYSC": [
+      "Lagos-Okota"
+    ],
+    "Edo-Benin": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-ONITSHA",
+      "Ebonyi-Abakaliki",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Mbaise",
+      "Imo-Owerri",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Delta-Asaba / Summit road": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Delta-Asaba-Headbridge": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Delta-Issele Uku NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Delta-Warri": [
+      "Lagos-Ajah",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mile-2",
+      "Ogun-Ijebu Ode"
+    ],
+    "Enugu-Enugu": [
+      "Akwa Ibom-Uyo",
+      "Edo-Benin",
+      "Imo-Owerri",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Enugu-Nsukka": [
+      "Akwa Ibom-Uyo",
+      "Edo-Benin",
+      "Imo-Owerri",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Enugu-Agwu NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Imo-Mbaise": [
+      "Edo-Benin",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Imo-Owerri": [
+      "Akwa Ibom-Uyo",
+      "Ebonyi-Abakaliki",
+      "Edo-Benin",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Lagos-Alaba": [
+      "Abia-Aba",
+      "Abia-Oriagu",
+      "Abia-Umuahia",
+      "Abia-Umuna NYSC",
+      "Akwa Ibom-NSIT ATAI (NYSC)",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Azia",
+      "Anambra-Ekwulobia",
+      "Anambra-Ihiala",
+      "Anambra-ONITSHA",
+      "Anambra-umuawulu Mbaukwu NYSC camp",
+      "Bayelsa-Kolokoma Opo Nysc",
+      "Delta-Agbor",
+      "Delta-Asaba-Headbridge",
+      "Delta-Issele Uku NYSC",
+      "Delta-Sapele",
+      "Delta-Ughelli",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Okada NYSC",
+      "Enugu-Agwu NYSC",
+      "Enugu-Enugu",
+      "Enugu-Nkwere",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Eziama Obaire Nysc",
+      "Imo-Mbaise",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Lagos-Ajah",
+      "Rivers-Nonwa NYSC",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Ajah": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Abia-Umuna NYSC",
+      "Akwa Ibom-NSIT ATAI (NYSC)",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Ekwulobia",
+      "Anambra-Ihiala",
+      "Anambra-Nnewi",
+      "Anambra-Nnobi",
+      "Anambra-ONITSHA",
+      "Anambra-umuawulu Mbaukwu NYSC camp",
+      "Bayelsa-Kolokoma Opo Nysc",
+      "Delta-Agbor",
+      "Delta-Asaba-Headbridge",
+      "Delta-Issele Uku NYSC",
+      "Delta-Sapele",
+      "Delta-Ughelli",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Okada NYSC",
+      "Enugu-9th Mile",
+      "Enugu-Agwu NYSC",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Awo-mamma",
+      "Imo-Eziama Obaire Nysc",
+      "Imo-Mbaise",
+      "Imo-Mbano",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Rivers-Mbiama",
+      "Rivers-Nonwa NYSC",
+      "Rivers-Patani",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Bariga": [
+      "Abia-Aba",
+      "Abia-Oriagu",
+      "Abia-Umuahia",
+      "Abia-Umuna NYSC",
+      "Anambra-Awka",
+      "Anambra-Ekwulobia",
+      "Anambra-Ihiala",
+      "Anambra-Nnewi",
+      "Anambra-umuawulu Mbaukwu NYSC camp",
+      "Bayelsa-Kolokoma Opo Nysc",
+      "Delta-Asaba-Headbridge",
+      "Delta-Issele Uku NYSC",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Okada NYSC",
+      "Enugu-Agwu NYSC",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Mbano",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Rivers-Nonwa NYSC",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Ejigbo": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Ekwulobia",
+      "Anambra-Nnewi",
+      "Anambra-ONITSHA",
+      "Delta-Agbor",
+      "Delta-Asaba-Headbridge",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Benin-ByPass",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Mbaise",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Lagos-Ataw",
+      "Rivers-Owerri (Portharcourt)",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Ikotun": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Ekwulobia",
+      "Anambra-Nnewi",
+      "Anambra-ONITSHA",
+      "Delta-Agbor",
+      "Delta-Asaba-Headbridge",
+      "Delta-Ughelli",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Mbaise",
+      "Imo-Mbano",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Iyana-Ipaja": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Abia-Umuna NYSC",
+      "Akwa Ibom-NSIT ATAI (NYSC)",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Ekwulobia",
+      "Anambra-Nnewi",
+      "Anambra-ONITSHA",
+      "Anambra-umuawulu Mbaukwu NYSC camp",
+      "Bayelsa-Kolokoma Opo Nysc",
+      "Delta-Agbor",
+      "Delta-Asaba-Headbridge",
+      "Delta-Issele Uku NYSC",
+      "Delta-Ughelli",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Okada NYSC",
+      "Enugu-Agwu NYSC",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Eziama Obaire Nysc",
+      "Imo-Mbaise",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Rivers-Mbiama",
+      "Rivers-Nonwa NYSC",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Ijesha": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Akwa Ibom-Uyo",
+      "Anambra-Nnewi",
+      "Anambra-ONITSHA",
+      "Delta-Asaba-Headbridge",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Mbaise",
+      "Imo-Owerri"
+    ],
+    "Lagos-Jibowu": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Abia-Umuna NYSC",
+      "Akwa Ibom-NSIT ATAI (NYSC)",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Ekwulobia",
+      "Anambra-Ihiala",
+      "Anambra-Nnewi",
+      "Anambra-Nnobi",
+      "Anambra-ONITSHA",
+      "Anambra-umuawulu Mbaukwu NYSC camp",
+      "Bayelsa-Kolokoma Opo Nysc",
+      "Delta-Agbor",
+      "Delta-Asaba-Headbridge",
+      "Delta-Issele Uku NYSC",
+      "Delta-Sapele",
+      "Delta-Ughelli",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Okada NYSC",
+      "Enugu-9th Mile",
+      "Enugu-Agwu NYSC",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Awo-mamma",
+      "Imo-Eziama Obaire Nysc",
+      "Imo-Mbaise",
+      "Imo-Mbano",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Rivers-Mbiama",
+      "Rivers-Nonwa NYSC",
+      "Rivers-Patani",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Mazamaza-Volks": [
+      "Abia-Aba",
+      "Abia-Umuahia",
+      "Abia-Umuna NYSC",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Ekwulobia",
+      "Anambra-Nnewi",
+      "Anambra-ONITSHA",
+      "Anambra-umuawulu Mbaukwu NYSC camp",
+      "Bayelsa-Kolokoma Opo Nysc",
+      "Delta-Asaba-Headbridge",
+      "Delta-Issele Uku NYSC",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Okada NYSC",
+      "Enugu-Agwu NYSC",
+      "Enugu-Enugu",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Eziama Obaire Nysc",
+      "Imo-Mbaise",
+      "Imo-Mbano",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Rivers-Nonwa NYSC",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Mile-2": [
+      "Delta-Ughelli",
+      "Delta-Warri",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Lagos-Okota": [
+      "Abia-Aba",
+      "Abia-Oriagu",
+      "Abia-Umuahia",
+      "Abia-Umuna NYSC",
+      "Akwa Ibom-NSIT ATAI (NYSC)",
+      "Akwa Ibom-Uyo",
+      "Anambra-Awka",
+      "Anambra-Azia",
+      "Anambra-Ekwulobia",
+      "Anambra-Ihiala",
+      "Anambra-ONITSHA",
+      "Anambra-umuawulu Mbaukwu NYSC camp",
+      "Bayelsa-Kolokoma Opo Nysc",
+      "Delta-Agbor",
+      "Delta-Asaba-Headbridge",
+      "Delta-Issele Uku NYSC",
+      "Delta-Sapele",
+      "Delta-Ughelli",
+      "Delta-Warri",
+      "Ebonyi-Abakaliki",
+      "Ebonyi-Afikpo Abakaliki NYSC",
+      "Edo-Benin",
+      "Edo-Okada NYSC",
+      "Enugu-Agwu NYSC",
+      "Enugu-Enugu",
+      "Enugu-Nkwere",
+      "Enugu-Nsukka",
+      "Imo-Anara",
+      "Imo-Eziama Obaire Nysc",
+      "Imo-Mbaise",
+      "Imo-Orlu",
+      "Imo-Owerri",
+      "Lagos-Ajah",
+      "Rivers-Nonwa NYSC",
+      "Rivers-Port-Harcourt - Stadium-Road",
+      "Rivers-Port-harcourt - Waterline"
+    ],
+    "Rivers-Nonwa NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Rivers-Port-Harcourt - Stadium-Road": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Rivers-Port-harcourt - Waterline": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota",
+      "Ogun-Ijebu Ode"
+    ]
+  },
+  "lagos_options_by_origin_note": "Reference data only. Not used to ask 'which area of Lagos'. Terminal choice is by straight-line distance (see rules).",
+  "lagos_options_by_origin": {
+    "Abia-Aba": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Abia-Umuahia": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Abia-Umuna NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Akwa Ibom-Uyo": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Anambra-Awka": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Anambra-Ekwulobia": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Anambra-Nnewi": [
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Anambra-ONITSHA": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Anambra-umuawulu Mbaukwu NYSC camp": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Bayelsa-Kolokoma Opo Nysc": [
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja"
+    ],
+    "Ebonyi-Abakaliki": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Ebonyi-Afikpo Abakaliki NYSC": [
+      "Lagos-Okota"
+    ],
+    "Edo-Benin": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Delta-Asaba / Summit road": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Delta-Asaba-Headbridge": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Delta-Issele Uku NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Delta-Warri": [
+      "Lagos-Ajah",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mile-2"
+    ],
+    "Enugu-Enugu": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Enugu-Nsukka": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Enugu-Agwu NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Imo-Mbaise": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Imo-Owerri": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Rivers-Nonwa NYSC": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Bariga",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Okota"
+    ],
+    "Rivers-Port-Harcourt - Stadium-Road": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ],
+    "Rivers-Port-harcourt - Waterline": [
+      "Lagos-Ajah",
+      "Lagos-Alaba",
+      "Lagos-Ejigbo",
+      "Lagos-Ijesha",
+      "Lagos-Ikotun",
+      "Lagos-Iyana-Ipaja",
+      "Lagos-Jibowu",
+      "Lagos-Mazamaza-Volks",
+      "Lagos-Mile-2",
+      "Lagos-Okota"
+    ]
+  },
+  "gaps": {
+    "one_off_entries": [
+      "Edo-Benin-ByPass",
+      "Lagos-Ataw",
+      "Ogun-Ijebu Ode",
+      "Rivers-Owerri (Portharcourt)"
+    ],
+    "stops_with_no_origin_list": [
+      "Abia-Oriagu",
+      "Akwa Ibom-NSIT ATAI (NYSC)",
+      "Anambra-Azia",
+      "Anambra-Ihiala",
+      "Anambra-Nnobi",
+      "Delta-Agbor",
+      "Delta-Sapele",
+      "Delta-Ughelli",
+      "Edo-Benin-ByPass",
+      "Edo-Okada NYSC",
+      "Enugu-9th Mile",
+      "Enugu-Nkwere",
+      "Imo-Anara",
+      "Imo-Awo-mamma",
+      "Imo-Eziama Obaire Nysc",
+      "Imo-Mbano",
+      "Imo-Orlu",
+      "Lagos-Ataw",
+      "Ogun-Ijebu Ode",
+      "Rivers-Mbiama",
+      "Rivers-Owerri (Portharcourt)",
+      "Rivers-Patani"
+    ],
+    "terminals_without_route_list": [
+      "anara"
+    ],
+    "terminals_missing_from_route_data": [],
+    "one_way_pairs_count": 86,
+    "one_way_pairs_by_destination": {
+      "Abia-Aba": [
+        "Edo-Benin",
+        "Lagos-Bariga"
+      ],
+      "Abia-Umuahia": [
+        "Lagos-Bariga",
+        "Lagos-Mazamaza-Volks"
+      ],
+      "Abia-Umuna NYSC": [
+        "Lagos-Jibowu"
+      ],
+      "Anambra-Awka": [
+        "Edo-Benin"
+      ],
+      "Anambra-Ekwulobia": [
+        "Lagos-Bariga"
+      ],
+      "Anambra-Nnewi": [
+        "Lagos-Ajah",
+        "Lagos-Bariga",
+        "Lagos-Ijesha",
+        "Lagos-Ikotun",
+        "Lagos-Iyana-Ipaja",
+        "Lagos-Jibowu",
+        "Lagos-Mazamaza-Volks"
+      ],
+      "Anambra-umuawulu Mbaukwu NYSC camp": [
+        "Lagos-Jibowu"
+      ],
+      "Bayelsa-Kolokoma Opo Nysc": [
+        "Lagos-Ajah",
+        "Lagos-Alaba",
+        "Lagos-Bariga",
+        "Lagos-Jibowu",
+        "Lagos-Mazamaza-Volks",
+        "Lagos-Okota"
+      ],
+      "Delta-Asaba-Headbridge": [
+        "Lagos-Bariga",
+        "Lagos-Ijesha"
+      ],
+      "Delta-Issele Uku NYSC": [
+        "Lagos-Jibowu"
+      ],
+      "Delta-Warri": [
+        "Lagos-Alaba",
+        "Lagos-Bariga",
+        "Lagos-Ejigbo",
+        "Lagos-Ijesha",
+        "Lagos-Ikotun",
+        "Lagos-Mazamaza-Volks",
+        "Lagos-Okota"
+      ],
+      "Ebonyi-Abakaliki": [
+        "Lagos-Bariga",
+        "Lagos-Ijesha"
+      ],
+      "Ebonyi-Afikpo Abakaliki NYSC": [
+        "Lagos-Ajah",
+        "Lagos-Alaba",
+        "Lagos-Bariga",
+        "Lagos-Ejigbo",
+        "Lagos-Ijesha",
+        "Lagos-Ikotun",
+        "Lagos-Iyana-Ipaja",
+        "Lagos-Jibowu",
+        "Lagos-Mazamaza-Volks",
+        "Lagos-Mile-2"
+      ],
+      "Edo-Benin": [
+        "Anambra-Ekwulobia",
+        "Lagos-Bariga",
+        "Lagos-Ijesha"
+      ],
+      "Enugu-Agwu NYSC": [
+        "Lagos-Jibowu"
+      ],
+      "Enugu-Enugu": [
+        "Lagos-Bariga"
+      ],
+      "Enugu-Nsukka": [
+        "Lagos-Bariga"
+      ],
+      "Imo-Owerri": [
+        "Lagos-Bariga"
+      ],
+      "Lagos-Ajah": [
+        "Delta-Asaba / Summit road",
+        "Lagos-Alaba",
+        "Lagos-Okota"
+      ],
+      "Lagos-Alaba": [
+        "Anambra-Nnewi",
+        "Delta-Asaba / Summit road"
+      ],
+      "Lagos-Ejigbo": [
+        "Delta-Asaba / Summit road"
+      ],
+      "Lagos-Ijesha": [
+        "Anambra-Awka",
+        "Anambra-Ekwulobia",
+        "Rivers-Port-Harcourt - Stadium-Road",
+        "Rivers-Port-harcourt - Waterline"
+      ],
+      "Lagos-Ikotun": [
+        "Abia-Umuna NYSC",
+        "Bayelsa-Kolokoma Opo Nysc",
+        "Delta-Asaba / Summit road",
+        "Delta-Issele Uku NYSC",
+        "Enugu-Agwu NYSC",
+        "Rivers-Nonwa NYSC"
+      ],
+      "Lagos-Iyana-Ipaja": [
+        "Delta-Asaba / Summit road"
+      ],
+      "Lagos-Jibowu": [
+        "Delta-Asaba / Summit road"
+      ],
+      "Lagos-Mazamaza-Volks": [
+        "Delta-Asaba / Summit road"
+      ],
+      "Lagos-Mile-2": [
+        "Abia-Aba",
+        "Abia-Umuahia",
+        "Akwa Ibom-Uyo",
+        "Anambra-Ekwulobia",
+        "Anambra-Nnewi",
+        "Delta-Asaba / Summit road",
+        "Delta-Asaba-Headbridge",
+        "Ebonyi-Abakaliki",
+        "Enugu-Enugu",
+        "Enugu-Nsukka",
+        "Imo-Owerri"
+      ],
+      "Lagos-Okota": [
+        "Anambra-Nnewi",
+        "Delta-Asaba / Summit road"
+      ],
+      "Rivers-Nonwa NYSC": [
+        "Lagos-Jibowu"
+      ],
+      "Rivers-Port-Harcourt - Stadium-Road": [
+        "Lagos-Bariga",
+        "Lagos-Mazamaza-Volks"
+      ],
+      "Rivers-Port-harcourt - Waterline": [
+        "Lagos-Bariga"
+      ]
+    }
+  },
+  "round_trip_discount_rules": {
+    "excluded_stops": [
+      "Delta-Warri"
+    ],
+    "note": "Terms: the round trip discount is exclusive of the Warri route. Treat any route with Warri as origin or destination as not discounted. The bot never quotes discount amounts."
+  }
+}
