@@ -38,7 +38,7 @@ ${KB_TEXT}`;
 export async function onRequestGet(context) {
   const enabled = (context.env.LLM_ENABLED || "").toLowerCase() === "on";
   const keySet = !!context.env.GEMINI_API_KEY;
-  const model = context.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const info = { ok: true, llm_enabled: enabled, key_set: keySet, model };
 
   const wantTest = new URL(context.request.url).searchParams.get("test") === "1";
@@ -89,7 +89,7 @@ export async function onRequestPost(context) {
     });
   }
 
-  const model = context.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
   try {
     const r = await fetch(
