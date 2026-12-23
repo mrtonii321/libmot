@@ -1,6 +1,6 @@
 // Works out what a typed message is asking for, using Google Gemini.
 // It only picks one label from a fixed list and copies out place names. It never writes an answer.
-// On any problem it returns ok:false, and the chat falls back to its word rules.
+// On any problem it returns ok:false, and the chat shows a clear "not responding" message.
 // Needs LLM_ENABLED = on and GEMINI_API_KEY (secret). Optional: GEMINI_MODEL.
 // Stores nothing. The message is sent to Google, so the demo must not invite personal details.
 
@@ -112,30 +112,8 @@ export async function onRequestPost(context) {
       origin: clean(parsed.origin, 60),
       destination: clean(parsed.destination, 60),
       terminal: clean(parsed.terminal, 60),
-      raw: raw.slice(0, 300),
     });
   } catch (e) {
     return json({ ok: false }, 502);
   }
 }
-
-// Temporary phone diagnostic
-export async function onRequestGet(context) {
-  const enabled = (context.env.LLM_ENABLED || "").toLowerCase() === "on";
-  const keySet = !!context.env.GEMINI_API_KEY;
-  const model = context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
-  const q = new URL(context.request.url).searchParams.get("test");
-  if (!q) return json({ ok: true, llm_enabled: enabled, key_set: keySet, model });
-
-  const fakeRequest = new Request("https://dummy/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: q }),
-  });
-
-  const resp = await onRequestPost({ ...context, request: fakeRequest });
-  const data = await resp.json();
-  return json({ query: q, status: resp.status, data });
-}
-
