@@ -57,6 +57,7 @@ input[type=text]{flex:1;min-width:0;padding:10px;border:1px solid var(--line);bo
 
 
 <script src="data.js"></script>
+<script src="route_lookup.js"></script>
 <script>
 (function(){
 "use strict";
@@ -428,22 +429,24 @@ async function findTerminal(origin, destText){
 }
 
 function routeCheck(a, b){
-  const oKeys = resolveStopKeys(a,"origin");
-  const dKeys = resolveStopKeys(b,"dest");
+  const R = window.LibraRoutes;
+  const oKeys = R.resolveStops(D, a, "origin");
+  const dKeys = R.resolveStops(D, b, "dest");
   if (!oKeys.length || !dKeys.length) return false;
-  const A = D.stops[oKeys[0]].name, B = D.stops[dKeys[0]].name;
-  const forward = oKeys.some(o => (D.routes[o]||[]).some(d => dKeys.includes(d)));
-  if (forward){
-    bot("Yes, " + esc(A) + " to " + esc(B) + " is on the booking list I have. Check your date on libmot.com or the app for times and fares.",
+  const pairs = R.routePairs(D, oKeys, dKeys);
+  if (pairs.length){
+    const lines = pairs.map(([o,d]) => esc(D.stops[o].name) + " to " + esc(D.stops[d].name));
+    bot("Yes. These routes are on the booking list I have:<br>" + lines.join("<br>") +
+      "<br>Check your date on libmot.com or the app for times and fares.",
       [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
     return true;
   }
-  const back = dKeys.some(d => (D.routes[d]||[]).some(o => oKeys.includes(o)));
-  if (back){
-    bot("I don't see " + esc(A) + " to " + esc(B) + " in the booking list I have, though " + esc(B) + " to " + esc(A) + " is listed. Please check the booking page for your date, or ask customer service on " + CS + ".");
+  const A = esc(a), B = esc(b);
+  if (R.routePairs(D, dKeys, oKeys).length){
+    bot("I don't see " + A + " to " + B + " in the booking list I have, though the reverse trip is listed. Please check the booking page for your date, or ask customer service on " + CS + ".");
     return true;
   }
-  bot("I don't see " + esc(A) + " to " + esc(B) + " in the booking list I have. Please check the booking page for the latest routes, or ask customer service on " + CS + ".");
+  bot("I don't see " + A + " to " + B + " in the booking list I have. Please check the booking page for the latest routes, or ask customer service on " + CS + ".");
   return true;
 }
 
