@@ -16,13 +16,21 @@
     // 1. Stop name, or the stop key written with spaces (e.g. "Abia-Aba" -> "abia aba")
     let out = keys.filter(k => norm(D.stops[k].name) === q || norm(k.replace(/-/g, " ")) === q);
 
-    // 2. Terminal name or alias, mapped to its booking stop
+    // 2. Every stop whose name or key contains the place as whole words (e.g. "port harcourt")
+    if (!out.length && q.length >= 3){
+      const w = " " + q + " ";
+      out = keys.filter(k =>
+        (" " + norm(k.replace(/-/g, " ")) + " ").includes(w) ||
+        (" " + norm(D.stops[k].name) + " ").includes(w));
+    }
+
+    // 3. Terminal name or alias, mapped to its booking stop
     if (!out.length){
       const t = D.terminals.find(t => norm(t.name) === q || (t.aliases || []).some(a => norm(a) === q));
       if (t && t.booking_stop) out = [t.booking_stop];
     }
 
-    // 3. Whole state (e.g. "Lagos", "Abia")
+    // 4. Whole state (e.g. "Lagos", "Abia")
     if (!out.length) out = keys.filter(k => norm(D.stops[k].state) === q);
 
     return out.filter(roleOk);
