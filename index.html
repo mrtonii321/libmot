@@ -53,7 +53,7 @@ input[type=text]{flex:1;min-width:0;padding:10px;border:1px solid var(--line);bo
   <input type="text" id="input" maxlength="140" placeholder="Type a place, a question, or MENU" aria-label="Type your message">
   <button class="primary" type="submit" id="send">Send</button>
 </form>
-<footer style="padding:8px 0 10px;text-align:center;font-size:12px;color:var(--muted)">Built by Assista Tech Concepts</footer>
+<footer style="padding:8px 0 10px;text-align:center;font-size:12px;color:var(--muted)">Built by Assista Tech Concepts · build 2026-12-23 16:30</footer>
 
 
 <script src="data.js"></script>
@@ -580,7 +580,7 @@ function dispatch(c, t){
     case "route":
       if (c.origin && c.destination){
         if (!routeCheck(c.origin, c.destination)) routeNotListed(c.origin, c.destination);
-      } else showFind();
+      } else bot("I can check a route for you. Type both places, like \"Aba to Lagos\".", [menuBtn()]);
       break;
     case "policy": askAI(t); break;
     default: askAI(t);
