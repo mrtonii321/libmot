@@ -270,6 +270,23 @@ function showSuggest(){
   bot("Tell me one feature you would like, in your own words, up to 140 characters. Please don't share card, bank, PIN or OTP details.");
 }
 
+// ---------- direct answers for likely questions (no AI needed) ----------
+function showTimes(){
+  bot("Departure times change by date and route. Pick your date and destination on libmot.com or the Libmot app to see the times.",
+    [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+}
+function showRefund(){
+  bot("We operate a non-refundable policy, and online bookings are final and cannot be cancelled. To change a trip after booking, contact customer service on " + CS + " or visit the nearest terminal.",
+    [linkBtn("Full terms", TERMS_PAGE), menuBtn()]);
+}
+function showLuggage(){
+  bot("Luggage is searched at the terminal before boarding. For luggage limits and any extra-luggage charge, call customer service on " + CS + " or " + MAIN + ", or email customercare@libmot.com.", [menuBtn()]);
+}
+function showPayment(){
+  bot("Payment is by a valid Visa, Visa Electron or MasterCard bank card, on libmot.com or the Libmot app. I can't take card or payment details in this chat.",
+    [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+}
+
 // ---------- find a terminal ----------
 function sensitive(t){
   return /(\d[ -]?){12,}/.test(t) || /\b(pin|otp|cvv)\b/i.test(t) || /account number|bank account/i.test(t);
@@ -460,7 +477,7 @@ async function askAI(text){
     const r = await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:text})});
     const data = r.ok ? await r.json() : null;
     if (data && data.ok && data.answer){
-      bot(esc(data.answer) + "<br><span class='note'>Answered by an AI tool from Libra's published policies, and it can be wrong. Your question is sent to Google, so please don't share personal details here. Type MENU for options.</span>", [menuBtn()]);
+      bot(esc(data.answer), [menuBtn()]);
       return;
     }
   }catch(e){}
@@ -498,8 +515,22 @@ function handle(text){
   if (isGreeting(t)){ showGreeting(); return; }
   if (!/[a-z]{3,}/i.test(t)){ showWelcome(false); return; }
   if (/\b(seat|seats)\b/i.test(t)){ showSeat(); return; }
-  if (/\b(fare|fares|price|how much|ticket)\b/i.test(t) && !/\bto\b/i.test(t)){ showFares(); return; }
+  if (/\b(fare|fares|price|prices|how much|cost)\b/i.test(t)){ showFares(); return; }
   if (/\b(track|tracking)\b/i.test(t)){ showTracking(); return; }
+  if (/\breschedul\w*/i.test(t)){ showReschedule(); return; }
+  if (/\b(re-?route|rerouting)\b/i.test(t)){ showReroute(); return; }
+  if (/\b(cancel|cancell\w*|refund)\b/i.test(t)){ showRefund(); return; }
+  if (/\b(luggage|baggage|kg)\b/i.test(t)){ showLuggage(); return; }
+  if (/\b(pay|payment|paid|card)\b/i.test(t)){ showPayment(); return; }
+  if (/\b(time|times|schedule|departure|depart)\b/i.test(t)){ showTimes(); return; }
+  if (/\b(book|booking|buy)\b/i.test(t)){ showBookATrip(); return; }
+  if (/\b(nearest|near me|closest)\b/i.test(t)){ showFind(); return; }
+  if ((/\b(where|address|location|directions?)\b/i.test(t) || /\bterminal\b/i.test(t)) && !/\s+to\s+/i.test(t)){
+    const place = t.replace(/^(where( is| are)?( the)?|what is( the)?|what's( the)?|address of|location of|directions to|find)\s+/i,"")
+                   .replace(/\s*\bterminal\b/i,"").replace(/[?]/g,"").replace(/^the\s+/i,"").trim();
+    if (place.length>=3 && /[a-z]{3,}/i.test(place)) findTerminal(place, null); else showFind();
+    return;
+  }
   const parts = t.split(/\s+to\s+/i);
   if (parts.length===2 && parts[0].trim() && parts[1].trim()){
     const a = parts[0].trim(), b = parts[1].trim();
@@ -549,3 +580,4 @@ startOver();
 </script>
 </body>
 </html>
+ 
