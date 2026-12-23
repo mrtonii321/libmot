@@ -1,4 +1,4 @@
-// Answers policy questions the rules could not match, using Google Gemini.
+// Answers policy questions from Libra's published policies, using Google Gemini.
 // Off unless the Cloudflare variable LLM_ENABLED is set to "on".
 // Needs GEMINI_API_KEY (secret). Optional: GEMINI_MODEL.
 // Stores nothing. The question is sent to Google, so the chat must warn people not to share personal details.
@@ -32,38 +32,6 @@ Rules:
 
 REFERENCE:
 ${KB_TEXT}`;
-
-// Diagnostic only: open https://<your-site>/api/ask in a browser. Shows settings, never the key.
-// Add ?test=1 to also make one real call to Gemini. Remove this block once the demo works.
-export async function onRequestGet(context) {
-  const enabled = (context.env.LLM_ENABLED || "").toLowerCase() === "on";
-  const keySet = !!context.env.GEMINI_API_KEY;
-  const model = context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const info = { ok: true, llm_enabled: enabled, key_set: keySet, model };
-
-  const wantTest = new URL(context.request.url).searchParams.get("test") === "1";
-  if (wantTest && keySet) {
-    try {
-      const r = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": context.env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: "Say OK." }] }],
-            generationConfig: { maxOutputTokens: 10 },
-          }),
-        }
-      );
-      info.gemini_status = r.status;
-      if (!r.ok) info.gemini_error = (await r.text()).slice(0, 300);
-    } catch (e) {
-      info.gemini_error = "network: " + String(e).slice(0, 200);
-    }
-  }
-
-  return json(info);
-}
 
 export async function onRequestPost(context) {
   if ((context.env.LLM_ENABLED || "").toLowerCase() !== "on") return json({ ok: false, error: "off" }, 503);
@@ -121,3 +89,4 @@ export async function onRequestPost(context) {
     return json({ ok: false }, 502);
   }
 }
+ 
