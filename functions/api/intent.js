@@ -118,3 +118,24 @@ export async function onRequestPost(context) {
     return json({ ok: false }, 502);
   }
 }
+
+// Temporary phone diagnostic
+export async function onRequestGet(context) {
+  const enabled = (context.env.LLM_ENABLED || "").toLowerCase() === "on";
+  const keySet = !!context.env.GEMINI_API_KEY;
+  const model = context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+  const q = new URL(context.request.url).searchParams.get("test");
+  if (!q) return json({ ok: true, llm_enabled: enabled, key_set: keySet, model });
+
+  const fakeRequest = new Request("https://dummy/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: q }),
+  });
+
+  const resp = await onRequestPost({ ...context, request: fakeRequest });
+  const data = await resp.json();
+  return json({ query: q, status: resp.status, data });
+}
+
