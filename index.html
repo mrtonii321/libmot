@@ -580,7 +580,7 @@ function dispatch(c, t){
     case "route":
       if (c.origin && c.destination){
         if (!routeCheck(c.origin, c.destination)) routeNotListed(c.origin, c.destination);
-      } else bot("I can check a route for you. Type both places, like \"Aba to Lagos\".", [menuBtn()]);
+      } else bot("I can check a route for you. Type both places, like \"Aba to Lagos\".<br><span class='note'>Debug (remove later): read as " + esc(c.intent) + ", from " + esc(c.origin||"nothing") + ", to " + esc(c.destination||"nothing") + ".</span>", [menuBtn()]);
       break;
     case "policy": askAI(t); break;
     default: askAI(t);
