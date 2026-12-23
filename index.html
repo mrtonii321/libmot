@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Unofficial demo chat</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#8ab4f8;--me-fg:#101010;--accent:#8ab4f8;--warn:#f0c674;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#8ab4f8;--me-fg:#101010;--accent:#8ab4f8;--warn:#f0c674;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;height:100dvh}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column}
 header{padding-block:12px;border-bottom:1px solid var(--line);background:var(--card)}
 header h1{font-size:18px;margin:0}
@@ -492,8 +492,8 @@ function showGreeting(){
   mode=null;
   bot("Hello! I can help you find a terminal, check a route, or answer booking and policy questions. What would you like to know?<br><span class='note'>Type MENU to see the options.</span>", [menuBtn()]);
 }
-function handle(text){
-  const t = text.trim();
+function handleRules(text){
+  const t = text.trim().replace(/^(what about|how about|and what about)\s+/i, "");
   if (!t) return;
   if (closed){ return; }
   if (sensitive(t)){
@@ -544,6 +544,55 @@ function handle(text){
   findTerminal(t, null);
 }
 
+// ---------- AI intent first, word rules as backup ----------
+async function classify(text){
+  try{
+    const r = await fetch("/api/intent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d && d.ok ? d : null;
+  }catch(e){ return null; }
+}
+function dispatch(c, t){
+  switch(c.intent){
+    case "greeting": showGreeting(); break;
+    case "fare": showFares(); break;
+    case "times": showTimes(); break;
+    case "booking": showBookATrip(); break;
+    case "track": showTracking(); break;
+    case "reschedule": showReschedule(); break;
+    case "reroute": showReroute(); break;
+    case "refund": showRefund(); break;
+    case "luggage": showLuggage(); break;
+    case "payment": showPayment(); break;
+    case "student": showStudent(); break;
+    case "complaint": showComplaints(); break;
+    case "seat": showSeat(); break;
+    case "terminal":
+      if (c.terminal) findTerminal(c.terminal, null); else showFind();
+      break;
+    case "route":
+      if (c.origin && c.destination){
+        if (!routeCheck(c.origin, c.destination)) findTerminal(c.origin, c.destination);
+      } else showFind();
+      break;
+    case "policy": askAI(t); break;
+    default: handleRules(t);
+  }
+}
+async function handle(text){
+  const t = text.trim();
+  const q = norm(t);
+  if (!t || closed || mode==="suggest" || mode==="policy" || q==="menu" || q==="start over" || sensitive(t)){
+    handleRules(text);
+    return;
+  }
+  resetIdle();
+  const c = await classify(t);
+  if (c && c.intent && c.intent!=="other"){ dispatch(c, t); return; }
+  handleRules(text);
+}
+
 // ---------- session timing ----------
 function resetIdle(){
   if (closed) return;
@@ -575,9 +624,23 @@ $("form").addEventListener("submit", e=>{
 });
 $("startover").addEventListener("click", startOver);
 
+// Keep the header and input bar in view when the phone keyboard opens.
+// Only the message list scrolls; the page itself does not move up.
+try{
+  if (window.visualViewport){
+    const fit = () => {
+      document.body.style.height = window.visualViewport.height + "px";
+      window.scrollTo(0, 0);
+      scrollDown();
+    };
+    window.visualViewport.addEventListener("resize", fit);
+    window.visualViewport.addEventListener("scroll", () => window.scrollTo(0, 0));
+    fit();
+  }
+}catch(e){}
+
 startOver();
 })();
 </script>
 </body>
 </html>
- 
