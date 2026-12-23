@@ -481,11 +481,12 @@ async function askAI(text){
     const r = await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:text})});
     const data = r.ok ? await r.json() : null;
     if (data && data.ok && data.answer){
-      bot(esc(data.answer), [menuBtn()]);
+      bot(esc(data.answer), [linkBtn("Open libmot.com", BOOKING_PAGE), linkBtn("Full terms", TERMS_PAGE), menuBtn()]);
       return;
     }
   }catch(e){}
-  bot("I don't have that in the published policies. Please ask customer service on " + CS + ".", [menuBtn()]);
+  bot("I can't answer that from the published policies. Please check libmot.com or call customer service on " + CS + ".",
+    [linkBtn("Open libmot.com", BOOKING_PAGE), linkBtn("Full terms", TERMS_PAGE), menuBtn()]);
 }
 
 // ---------- input handling ----------
@@ -553,14 +554,46 @@ function routeNotListed(a, b){
     [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
 }
 
+// Lists every route from one place, or every route into one place.
+function listOneSide(origin, destination){
+  const R = window.LibraRoutes;
+  const place = origin || destination;
+  const allOrigins = Object.keys(D.stops).filter(k => D.stops[k].is_origin !== false);
+  const allDest = Object.keys(D.stops).filter(k => D.stops[k].is_destination !== false);
+  let pairs;
+  if (origin){
+    const oKeys = R.resolveStops(D, origin, "origin");
+    if (!oKeys.length){ bot("I don't have " + esc(origin) + " in the booking list I have. Check the booking page, or ask customer service on " + CS + ".", [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]); return; }
+    pairs = R.routePairs(D, oKeys, allDest);
+  } else {
+    const dKeys = R.resolveStops(D, destination, "dest");
+    if (!dKeys.length){ bot("I don't have " + esc(destination) + " in the booking list I have. Check the booking page, or ask customer service on " + CS + ".", [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]); return; }
+    pairs = R.routePairs(D, allOrigins, dKeys);
+  }
+  if (!pairs.length){
+    bot("I don't see any routes " + (origin ? "from " : "to ") + esc(place) + " in the booking list I have. Check the booking page for the latest routes, or ask customer service on " + CS + ".",
+      [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+    return;
+  }
+  const lines = pairs.map(([o,d]) => esc(D.stops[o].name) + " to " + esc(D.stops[d].name));
+  bot("These routes are on the booking list I have:<br>" + lines.join("<br>") +
+    "<br>Check your date on libmot.com or the app for times and fares.",
+    [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+}
+
 // ---------- AI intent first, word rules as backup ----------
+// Returns the AI's answer, or {error: code} when the assistant could not respond.
 async function classify(text){
   try{
     const r = await fetch("/api/intent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
-    if (!r.ok) return null;
+    if (!r.ok) return {error: r.status};
     const d = await r.json();
-    return d && d.ok ? d : null;
-  }catch(e){ return null; }
+    return d && d.ok && d.intent ? d : {error: "bad_reply"};
+  }catch(e){ return {error: "network"}; }
+}
+function notResponding(code){
+  bot("The assistant isn't responding right now (code " + esc(String(code)) + "). Type MENU for the options, or call customer service on " + CS + ".",
+    [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
 }
 function dispatch(c, t){
   switch(c.intent){
@@ -583,7 +616,9 @@ function dispatch(c, t){
     case "route":
       if (c.origin && c.destination){
         if (!routeCheck(c.origin, c.destination)) routeNotListed(c.origin, c.destination);
-      } else bot("I can check a route for you. Type both places, like \"Aba to Lagos\".<br><span class='note'>Debug (remove later): read as " + esc(c.intent) + ", from " + esc(c.origin||"nothing") + ", to " + esc(c.destination||"nothing") + ".</span>", [menuBtn()]);
+      } else if (c.origin || c.destination){
+        listOneSide(c.origin, c.destination);
+      } else bot("I can check a route for you. Type a place, like \"Aba\", or both places, like \"Aba to Lagos\".", [menuBtn()]);
       break;
     case "policy": askAI(t); break;
     default: askAI(t);
@@ -598,10 +633,10 @@ async function handle(text){
   if (q==="menu"){ showWelcome(true); return; }
   if (q==="start over"){ startOver(); return; }
   if (mode==="suggest"){ handleRules(text); return; }
-  if (mode==="policy"){ askAI(t); return; }
+  mode = null;   // "Policy questions" and everything else both go through intent detection
   const c = await classify(t);
-  if (c && c.intent){ dispatch(c, t); return; }
-  bot("I didn't quite catch that. Type MENU to see the options, or call customer service on " + CS + ".", [menuBtn()]);
+  if (c.error){ notResponding(c.error); return; }
+  dispatch(c, t);
 }
 
 // ---------- session timing ----------
