@@ -399,8 +399,14 @@ function answerNearest(lat, lng, label, destText){
   html += ".";
   if (destText && !candidates.includes(overall)) html += "<br>Closer terminals don't list " + esc(destText) + ".";
   html += "<div class='card'><b>" + esc(first.t.name) + "</b><div class='note'>" + first.km.toFixed(1) + " km straight-line</div><div>" + esc(first.t.address||"") + "</div><div>Phone: " + esc(first.t.phone||MAIN) + "</div>" + dirLink(first.t) + "</div>";
-  ranked.slice(1,3).forEach(x=>{ html += "<div class='card'><b>" + esc(x.t.name) + "</b><div class='note'>" + x.km.toFixed(1) + " km straight-line</div><div>" + esc(x.t.address||"") + "</div><div>Phone: " + esc(x.t.phone||MAIN) + "</div>" + dirLink(x.t) + "</div>"; });
-  if (first.km > FAR_KM) html += "<br>That's far from our terminals. Check the booking list for your route.";
+  if (ranked.length>1 && first.km > FAR_KM){
+    html += "<br>Other Libra terminals, nearest first:";
+    ranked.slice(1).forEach(x=>{
+      html += "<div>" + esc(x.t.name) + ", " + x.km.toFixed(1) + " km" +
+        (x.t.directions_url ? " - <a href=\"" + esc(x.t.directions_url) + "\" target=\"_blank\" rel=\"noopener\">Directions</a>" : "") + "</div>";
+    });
+  }
+  if (first.km > FAR_KM) html += "<br>That's far from our terminals. Every Libra terminal is listed above, nearest first.";
   bot(html, [menuBtn()]);
   record("lookup", isGps ? "gps" : "typed", "nearest", isGps ? null : label);
 }
@@ -658,7 +664,7 @@ function dispatch(c, t){
 }
 function answerUnclear(t){
   const R = window.LibraRoutes;
-  const state = Object.values(D.stops).map(s=>s.state).find(s=>norm(s)===norm(t));
+  const state = Object.values(D.stops).map(s=>s.state).find(s=>norm(s)===norm(t).replace(/\s+state$/,""));
   if (state){
     const list = D.terminals.filter(tm => { const s = D.stops[tm.booking_stop]; return s && s.state===state; });
     bot("Libra terminals in " + esc(state) + ":" + list.map(tm=>cardHtml(tm,null)).join(""), [menuBtn()]);
