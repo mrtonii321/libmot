@@ -658,6 +658,12 @@ function dispatch(c, t){
 }
 function answerUnclear(t){
   const R = window.LibraRoutes;
+  const state = Object.values(D.stops).map(s=>s.state).find(s=>norm(s)===norm(t));
+  if (state){
+    const list = D.terminals.filter(tm => { const s = D.stops[tm.booking_stop]; return s && s.state===state; });
+    bot("Libra terminals in " + esc(state) + ":" + list.map(tm=>cardHtml(tm,null)).join(""), [menuBtn()]);
+    return;
+  }
   const looksLikePlace = !/\?/.test(t) && t.split(" ").length <= 4 &&
     (aliasMatches(t).length || R.resolveStops(D, t, "origin").length || R.resolveStops(D, t, "dest").length);
   if (looksLikePlace){ findTerminal(t, null); return; }
