@@ -31,8 +31,8 @@
 <meta name="description" content="Unofficial demo of a customer-care chat for Libra Motors. Not affiliated with Libra Motors.">
 <style>
 :root{--bg:#f7f8f9;--card:#ffffff;--fg:#1a1a1a;--muted:#5b5b5b;--line:#e5e0e0;--bot:#ffffff;--me:#b82106;--me-fg:#ffffff;--accent:#b82106;--accent-dark:#951901;--warn:#951901}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#8ab4f8;--me-fg:#101010;--accent:#8ab4f8;--warn:#f0c674;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#8ab4f8;--me-fg:#101010;--accent:#8ab4f8;--warn:#f0c674;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#e8664f;--me-fg:#101010;--accent:#e8664f;--accent-dark:#f08a74;--warn:#f0c674;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1d1d1d;--fg:#f2f2f2;--muted:#a8a8a8;--line:#333;--bot:#1d1d1d;--me:#e8664f;--me-fg:#101010;--accent:#e8664f;--accent-dark:#f08a74;--warn:#f0c674;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;height:100dvh;overflow:hidden}
 body{position:fixed;top:0;left:0;width:100%}
@@ -50,7 +50,7 @@ header h1{font-size:18px;margin:0}
 .card b{display:block}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer;min-height:36px}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.primary:hover{background:var(--accent-dark)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--me-fg);font-weight:600}button.primary:hover{background:var(--accent-dark)}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a{color:var(--accent)}
 form{display:flex;gap:8px;padding-block:10px;border-top:1px solid var(--line);background:var(--card)}
@@ -205,12 +205,12 @@ function showFind(){
 }
 
 function vote(feature, label){
-  return {label, action:()=>{ record("vote", feature, label); bot("Thanks, that's counted. Type MENU for options."); }};
+  return {label, action:()=>{ record("vote", feature, label); bot("Thanks for your answer. Type MENU for options."); }};
 }
 function voteButtons(feature){
   return [
-    {label:"Yes, I want it", action:()=>{ record("vote",feature,"yes"); bot("Thanks, that's counted. Type MENU for options."); }},
-    {label:"No, not needed", action:()=>{ record("vote",feature,"no"); bot("Thanks, that's counted. Type MENU for options."); }},
+    {label:"Yes, I want it", action:()=>{ record("vote",feature,"yes"); bot("Thanks for your answer. Type MENU for options."); }},
+    {label:"No, not needed", action:()=>{ record("vote",feature,"no"); bot("Thanks for your answer. Type MENU for options."); }},
     menuBtn()
   ];
 }
@@ -525,7 +525,7 @@ function handleRules(text){
     if (t.length>140){ bot("Please keep it to 140 characters."); return; }
     record("suggest","feature", null, t);
     mode=null;
-    bot("Thanks. Your suggestion has been counted. Type MENU for options.");
+    bot("Thanks for your suggestion. Type MENU for options.");
     return;
   }
   if (mode==="policy"){ answerPolicy(t); return; }
@@ -582,6 +582,11 @@ function listOneSide(origin, destination){
   }
   if (!pairs.length){
     bot("I don't see any routes " + (origin ? "from " : "to ") + esc(place) + " in the booking list I have. Check the booking page for the latest routes, or ask customer service on " + CS + ".",
+      [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+    return;
+  }
+  if (pairs.length > 10){
+    bot("There are " + pairs.length + " routes " + (origin ? "from " : "to ") + esc(place) + " on the booking list I have. Type both places, for example \"Lagos to Aba\", to see one route.",
       [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
     return;
   }
