@@ -97,6 +97,7 @@ const $ = id => document.getElementById(id);
 const log = $("log");
 let session = newSession();
 let gps = null;
+let flow = null;
 let mode = null;
 let failCount = 0, lastFailed = null;
 let closed = false;
@@ -154,6 +155,7 @@ function bot(html, buttons){
 function linkBtn(label, url){ return {label, action:()=>window.open(url,"_blank","noopener")}; }
 function menuBtn(){ return {label:"MENU", action:()=>showWelcome(true)}; }
 function startSection(title){
+  flow = null;
   const d=document.createElement("div");
   d.className="section-divider";
   d.textContent=title;
@@ -173,6 +175,7 @@ function directionsBtn(t){ return t.directions_url ? [linkBtn("Directions", t.di
 
 function showWelcome(fromMenu){
   mode=null;
+  flow=null;
   if (fromMenu) record("menu","menu");
   bot(
     "Find your nearest terminal, check if your route is listed, or get help with booking and policies.<br><br>" +
@@ -188,6 +191,7 @@ function showWelcome(fromMenu){
 }
 function showCheckRoute(){
   mode=null;
+  flow="route";
   bot("Type two places, for example \"Aba to Lagos\". Type one place to see the routes from or to it.", [menuBtn()]);
 }
 function showBooking(){
@@ -217,6 +221,7 @@ function showComplaints(){
 }
 function showFind(){
   mode=null;
+  flow="find";
   bot("Find a terminal. Use your location, or type a place. For a trip, type the two places like \"Berger to Owerri\".",[
     {label:"Use my location", action:useLocation},
     menuBtn()
@@ -673,7 +678,43 @@ function answerUnclear(t){
   const looksLikePlace = !/\?/.test(t) && t.split(" ").length <= 4 &&
     (aliasMatches(t).length || R.resolveStops(D, t, "origin").length || R.resolveStops(D, t, "dest").length);
   if (looksLikePlace){ findTerminal(t, null); return; }
+  if (flow==="find" || flow==="route"){
+    const guess = closeName(t);
+    if (guess || t.trim().split(" ").length===1){ flowFallback(t, guess); return; }
+  }
   askAI(t);
+}
+function closeName(t){
+  const q = norm(t).replace(/\s+state$/,"");
+  const names = Object.values(D.stops).map(s=>s.state).concat(D.terminals.map(x=>x.name));
+  let best = null, bd = 3;
+  names.forEach(n=>{ const d = editDist(q, norm(n)); if (d < bd){ bd = d; best = n; } });
+  return best;
+}
+function editDist(a, b){
+  let prev = [...Array(b.length+1).keys()];
+  for (let i=1; i<=a.length; i++){
+    const cur = [i];
+    for (let j=1; j<=b.length; j++){
+      cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1]===b[j-1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function flowFallback(t, guess){
+  const isRoute = flow==="route";
+  const btns = [];
+  let text;
+  if (isRoute){
+    text = "I don't recognise \"" + esc(t) + "\". Type two places, like \"Aba to Lagos\", or one place to see its routes." + (guess ? " Did you mean " + esc(guess) + "?" : "");
+    btns.push(menuBtn());
+  } else {
+    text = "I couldn't find \"" + esc(t) + "\" in the Libra places I know. Type a state or town, like Lagos or Owerri.";
+    if (guess) btns.push({label:"Did you mean " + guess + "?", action:()=>answerUnclear(guess)});
+    btns.push({label:"Use my location", action:useLocation}, menuBtn());
+  }
+  bot(text, btns);
 }
 async function handle(text){
   const t = text.trim();
