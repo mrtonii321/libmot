@@ -74,7 +74,7 @@ input[type=text]{flex:1;min-width:0;padding:10px;border:1px solid var(--line);bo
   <input type="text" id="input" maxlength="140" placeholder="Type a place, a question, or MENU" aria-label="Type your message">
   <button class="primary" type="submit" id="send">Send</button>
 </form>
-<footer id="builtby" style="padding:8px 0 10px;text-align:center;font-size:12px;color:var(--muted)">Built by Assista Tech Concepts · build 2026-12-24 01:15</footer>
+<footer id="builtby" style="padding:8px 0 10px;text-align:center;font-size:12px;color:var(--muted)">Built by Assista Tech Concepts</footer>
 
 
 <script src="data.js"></script>
@@ -599,9 +599,9 @@ async function classify(text){
     return d && d.ok && d.intent ? d : {error: "bad_reply"};
   }catch(e){ return {error: "network"}; }
 }
-function notResponding(code){
-  bot("The assistant isn't responding right now (code " + esc(String(code)) + "). Type MENU for the options, or call customer service on " + CS + ".",
-    [linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+function notResponding(){
+  bot("I can't answer typed questions right now. Please try again in a few minutes, or use the menu below. For urgent help, call customer service on " + CS + ".",
+    [menuBtn(), linkBtn("Open libmot.com", BOOKING_PAGE)]);
 }
 function dispatch(c, t){
   switch(c.intent){
@@ -643,7 +643,7 @@ async function handle(text){
   if (mode==="suggest"){ handleRules(text); return; }
   mode = null;
   const c = await classify(t);
-  if (c.error){ notResponding(c.error); return; }
+  if (c.error){ notResponding(); return; }
   dispatch(c, t);
 }
 
