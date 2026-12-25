@@ -73,7 +73,7 @@ input[type=text]{flex:1;min-width:0;padding:10px;border:1px solid var(--line);bo
 <div id="log" aria-live="polite"></div>
 
 <form id="form" autocomplete="off">
-  <input type="text" id="input" maxlength="140" placeholder="Type a place, a question, or MENU" aria-label="Type your message">
+  <input type="text" id="input" maxlength="140" placeholder="Type a place or question" aria-label="Type your message">
   <button class="primary" type="submit" id="send">Send</button>
 </form>
 <footer id="builtby" style="padding:8px 0 10px;text-align:center;font-size:12px;color:var(--muted)">Built by Assista Tech Concepts</footer>
@@ -177,13 +177,12 @@ function showWelcome(fromMenu){
   bot(
     "Find your nearest terminal, check if your route is listed, or get help with booking and policies.<br><br>" +
     "What do you need help with?<br>" +
-    "<span class='note'>You can also type a place, for example Owerri, or a question, for example boarding time. Type MENU anytime to see these options.</span>",
+    "<span class='note'>Or type a place, for example Owerri, or a question.</span>",
     [
       {label:"Check a route", action:()=>{startSection("Check a route");showCheckRoute();}},
       {label:"Find a terminal", action:()=>{startSection("Find a terminal");record("menu","Find a terminal");showFind();}},
-      {label:"Student discount", action:()=>{startSection("Student discount");record("menu","Student discount");showStudent();}},
-      {label:"Check fares and times", action:()=>{startSection("Check fares and times");showFares();}},
       {label:"Booking", action:()=>{startSection("Booking");showBooking();}},
+      {label:"Check fares and times", action:()=>{startSection("Check fares and times");showFares();}},
       {label:"Help and enquiries", action:()=>{startSection("Help and enquiries");record("menu","Help and enquiries");showComplaints();}}
     ]);
 }
@@ -196,7 +195,6 @@ function showBooking(){
   bot("What do you need help with?",[
     {label:"Boarding time", action:()=>answerPolicy("At what time am I expected to be at my departing terminal before boarding?")},
     {label:"Lost booking reference", action:()=>answerPolicy("What should I do if I lose my booking reference number?")},
-    {label:"Book on hold", action:()=>answerPolicy("Can I book on hold?")},
     {label:"Card payment", action:showPayment},
     {label:"Luggage search", action:showLuggage},
     {label:"Refund policy", action:showRefund},
@@ -212,6 +210,7 @@ function showComplaints(){
     {label:"Complaint form", action:showComplaintForm},
     {label:"Customer service numbers", action:showCustomerService},
     {label:"Policy questions", action:showPolicyPrompt},
+    {label:"Student discount", action:()=>{record("menu","Student discount");showStudent();}},
     {label:"Suggest a feature", action:showSuggest},
     menuBtn()
   ]);
@@ -239,7 +238,7 @@ function askVote(feature){
 }
 function showBookATrip(){
   record("menu","Book a trip");
-  bot("Not available in this demo. Booking is on libmot.com or the Libmot app. Pick your date, destination and number of persons, choose your seats and pay by bank card.<br>I can't take payment here.",
+  bot("Not available in this demo. Booking is on libmot.com or the Libmot app. Pick your date, destination and number of persons, choose your seats and pay by bank card.<br>If you select seats and leave before paying, the hold lasts 30 minutes. If you don't pay online within that time, the booking reference is no longer valid.<br>I can't take payment here.",
     [linkBtn("Open libmot.com", BOOKING_PAGE)]);
   askVote("book_trip");
 }
@@ -653,9 +652,16 @@ function dispatch(c, t){
         listOneSide(c.origin, c.destination);
       } else bot("I can check a route for you. Type a place, like \"Aba\", or both places, like \"Aba to Lagos\".", [menuBtn()]);
       break;
-    case "policy": askAI(t); break;
-    default: askAI(t);
+    case "policy": answerUnclear(t); break;
+    default: answerUnclear(t);
   }
+}
+function answerUnclear(t){
+  const R = window.LibraRoutes;
+  const looksLikePlace = !/\?/.test(t) && t.split(" ").length <= 4 &&
+    (aliasMatches(t).length || R.resolveStops(D, t, "origin").length || R.resolveStops(D, t, "dest").length);
+  if (looksLikePlace){ findTerminal(t, null); return; }
+  askAI(t);
 }
 async function handle(text){
   const t = text.trim();
