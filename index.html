@@ -174,8 +174,7 @@ function showWelcome(fromMenu){
       {label:"Check fares and times", action:()=>{record("menu","Check fares and times");showFares();}},
       {label:"Find a terminal", action:()=>{record("menu","Find a terminal");showFind();}},
       {label:"Student discount", action:()=>{record("menu","Student discount");showStudent();}},
-      {label:"Complaints and enquiries", action:()=>{record("menu","Complaints and enquiries");showComplaints();}},
-      {label:"Start over", action:startOver}
+      {label:"Complaints and enquiries", action:()=>{record("menu","Complaints and enquiries");showComplaints();}}
     ]);
 }
 function showBooking(){
@@ -184,7 +183,7 @@ function showBooking(){
     {label:"Track my booking", action:showTracking},
     {label:"Reschedule", action:showReschedule},
     {label:"Reroute", action:showReroute},
-    menuBtn(), {label:"Start over", action:startOver}
+    menuBtn()
   ]);
 }
 function showComplaints(){
@@ -193,14 +192,14 @@ function showComplaints(){
     {label:"Customer service numbers", action:showCustomerService},
     {label:"Policy questions", action:showPolicyPrompt},
     {label:"Suggest a feature", action:showSuggest},
-    menuBtn(), {label:"Start over", action:startOver}
+    menuBtn()
   ]);
 }
 function showFind(){
   mode=null;
   bot("Find a terminal. Use your location, or type a place. For a trip, type the two places like \"Berger to Owerri\".",[
     {label:"Use my location", action:useLocation},
-    menuBtn(), {label:"Start over", action:startOver}
+    menuBtn()
   ]);
 }
 
