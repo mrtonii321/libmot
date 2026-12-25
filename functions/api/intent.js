@@ -136,6 +136,55 @@ async function askBedrock(text, env){
   }catch(e){ return null; }
 }
 
+// Temporary diagnostic. Open https://<your-site>/api/intent?test=1 in a browser.
+// Shows which settings are present and what each provider returns for a test message. Never shows keys.
+export async function onRequestGet(context) {
+  const env = context.env;
+  const info = {
+    llm_enabled: (env.LLM_ENABLED || "").toLowerCase() === "on",
+    gemini_key_set: !!env.GEMINI_API_KEY,
+    gemini_model: env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+    bedrock_key_set: !!env.BEDROCK_API_KEY,
+    bedrock_region: env.BEDROCK_REGION || "us-east-1",
+    bedrock_model: env.BEDROCK_MODEL || "global.openai.gpt-6-luna",
+  };
+  if (new URL(context.request.url).searchParams.get("test") === "1") {
+    if (env.GEMINI_API_KEY) {
+      try {
+        const r = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(info.gemini_model) + ":generateContent",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Say OK." }] }], generationConfig: { maxOutputTokens: 10 } }),
+          }
+        );
+        info.gemini_status = r.status;
+        if (!r.ok) info.gemini_error = (await r.text()).slice(0, 300);
+      } catch (e) {
+        info.gemini_error = "network: " + String(e).slice(0, 200);
+      }
+    }
+    if (env.BEDROCK_API_KEY) {
+      try {
+        const r = await fetch(
+          "https://bedrock-runtime." + info.bedrock_region + ".amazonaws.com/model/" + encodeURIComponent(info.bedrock_model) + "/converse",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.BEDROCK_API_KEY },
+            body: JSON.stringify({ messages: [{ role: "user", content: [{ text: "Say OK." }] }], inferenceConfig: { maxTokens: 10 } }),
+          }
+        );
+        info.bedrock_status = r.status;
+        if (!r.ok) info.bedrock_error = (await r.text()).slice(0, 300);
+      } catch (e) {
+        info.bedrock_error = "network: " + String(e).slice(0, 200);
+      }
+    }
+  }
+  return json(info);
+}
+
 export async function onRequestPost(context) {
   const env = context.env;
   if ((env.LLM_ENABLED || "").toLowerCase() !== "on") return json({ ok: false, error: "off" }, 503);
@@ -156,3 +205,4 @@ export async function onRequestPost(context) {
 
   return json({ ok: true, ...result });
 }
+ 
