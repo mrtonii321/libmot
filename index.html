@@ -444,7 +444,17 @@ async function geocode(q){
   return (await r.json()).hits || [];
 }
 
+// A state name, with or without "State", "terminals" or "offices" after it, lists every Libra terminal in that state.
+function stateListing(t){
+  const key = norm(t).replace(/(\s+(state|terminals?|offices?))+$/,"");
+  const state = Object.values(D.stops).map(s=>s.state).find(s=>norm(s)===key);
+  if (!state) return false;
+  const list = D.terminals.filter(tm => { const s = D.stops[tm.booking_stop]; return s && s.state===state; });
+  bot("Libra terminals in " + esc(state) + ":" + list.map(tm=>cardHtml(tm,null)).join(""), [menuBtn()]);
+  return true;
+}
 async function findTerminal(origin, destText){
+  if (!destText && stateListing(origin)) return;
   const alias = aliasMatches(origin);
   if (alias.length || onitshaRule(origin)){
     showAliasCards(onitshaRule(origin) || alias, origin);
@@ -531,17 +541,19 @@ async function postRetry(url, body){
   return last;
 }
 async function askAI(text){
-  bot("Let me check the published policies…");
+  const pending = bot("Let me check the published policies…");
   try{
     const r = await postRetry("/api/ask", {question:text});
     const data = r.ok ? await r.json() : null;
     if (data && data.ok && data.answer){
+      pending.remove();
       bot(esc(data.answer), [linkBtn("Open libmot.com", BOOKING_PAGE), linkBtn("Full terms", TERMS_PAGE), menuBtn()]);
       return;
     }
   }catch(e){}
-  bot("I couldn't get an answer to that just now. Tap Try again to ask once more, or call customer service on " + CS + ".",
-    [{label:"Try again", action:()=>askAI(text)}, linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
+  pending.remove();
+  const card = bot("I couldn't get an answer to that just now. Tap Try again to ask once more, or call customer service on " + CS + ".",
+    [{label:"Try again", action:()=>{ card.remove(); askAI(text); }}, linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
 }
 
 function isGreeting(t){
@@ -647,10 +659,46 @@ async function classify(text){
   }catch(e){ return {error: "network"}; }
 }
 function notResponding(text){
-  bot("I couldn't understand that just now. Tap Try again to send it once more, or use the menu. For urgent help, call customer service on " + CS + ".",
-    [{label:"Try again", action:()=>handle(text)}, menuBtn()]);
+  const card = bot("I couldn't understand that just now. Tap Try again to send it once more, or use the menu. For urgent help, call customer service on " + CS + ".",
+    [{label:"Try again", action:()=>{ card.remove(); handle(text); }}, menuBtn()]);
+}
+// Single place typed on its own: decide terminals or routes from the words used, the open flow, or ask.
+const TERMINAL_WORD = /\b(terminals?|offices?|bus stops?)\b/i;
+const ROUTE_WORD = /\b(routes?|trips?|travel|from|to)\b/i;
+function placeKnown(p){
+  const R = window.LibraRoutes;
+  const key = norm(p).replace(/(\s+(state|terminals?|offices?))+$/,"");
+  const isState = Object.values(D.stops).some(s => norm(s.state) === key);
+  return isState || aliasMatches(p).length > 0 || R.resolveStops(D, p, "origin").length > 0 || R.resolveStops(D, p, "dest").length > 0;
+}
+function singlePlace(t){
+  if (t.split(/\s+(?:to|->|→)\s+/i).length > 1) return null;
+  const clean = t.replace(/\b(terminals?|offices?|bus stops?|routes?|trips?|travel|from|to|in|the|libra|state)\b/gi, " ").replace(/\s+/g, " ").trim();
+  return clean && placeKnown(clean) ? clean : null;
+}
+function askWhich(place){
+  bot("Do you want Libra terminals in " + esc(place) + ", or routes from or to " + esc(place) + "?",
+    [{label:"Terminals in " + place, action:()=>{ if (!stateListing(place)) findTerminal(place, null); }},
+     {label:"Routes from " + place, action:()=>listOneSide(place, null)},
+     {label:"Routes to " + place, action:()=>listOneSide(null, place)},
+     menuBtn()]);
+}
+function routeOrTerminal(t){
+  const place = singlePlace(t);
+  if (!place) return false;
+  if (TERMINAL_WORD.test(t) || (!ROUTE_WORD.test(t) && flow === "find")){
+    if (!stateListing(place)) findTerminal(place, null);
+    return true;
+  }
+  if (ROUTE_WORD.test(t) || flow === "route"){
+    if (/\bto\b/i.test(t)) listOneSide(null, place); else listOneSide(place, null);
+    return true;
+  }
+  askWhich(place);
+  return true;
 }
 function dispatch(c, t){
+  if (c.intent !== "greeting" && routeOrTerminal(t)) return;
   switch(c.intent){
     case "greeting": showGreeting(); break;
     case "fare": showFares(); break;
@@ -681,12 +729,7 @@ function dispatch(c, t){
 }
 function answerUnclear(t){
   const R = window.LibraRoutes;
-  const state = Object.values(D.stops).map(s=>s.state).find(s=>norm(s)===norm(t).replace(/\s+state$/,""));
-  if (state){
-    const list = D.terminals.filter(tm => { const s = D.stops[tm.booking_stop]; return s && s.state===state; });
-    bot("Libra terminals in " + esc(state) + ":" + list.map(tm=>cardHtml(tm,null)).join(""), [menuBtn()]);
-    return;
-  }
+  if (stateListing(t)) return;
   const looksLikePlace = !/\?/.test(t) && t.split(" ").length <= 4 &&
     (aliasMatches(t).length || R.resolveStops(D, t, "origin").length || R.resolveStops(D, t, "dest").length);
   if (looksLikePlace){ findTerminal(t, null); return; }
