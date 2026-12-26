@@ -17,6 +17,21 @@ const json = (obj, status = 200) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
+// Tries Gemini again once if the first try fails for a temporary reason.
+async function geminiFetch(url, init) {
+  let r = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      r = await fetch(url, init);
+      if (r.ok || ![429, 500, 502, 503, 504].includes(r.status)) return r;
+    } catch (e) {
+      if (attempt === 1) throw e;
+    }
+    await new Promise((res) => setTimeout(res, 700));
+  }
+  return r;
+}
+
 const SYSTEM = `You label one message from a customer of Libra Motors, a Nigerian intercity bus company, in a demo chat.
 Pick exactly one intent from this list: ${INTENTS.join(", ")}.
 - fare: asks about prices, fares or cost
@@ -71,7 +86,7 @@ export async function onRequestPost(context) {
   const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
   try {
-    const r = await fetch(
+    const r = await geminiFetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
       {
         method: "POST",
