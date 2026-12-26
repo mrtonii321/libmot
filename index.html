@@ -823,16 +823,20 @@ try{
     const vv = window.visualViewport;
     const footer = $("builtby");
     let maxH = vv.height;
+    // Runs once per frame, on resize only. Running it on every scroll event
+    // made the layout jump while the keyboard opened.
+    let frame = 0;
     const fit = () => {
-      maxH = Math.max(maxH, vv.height);
-      document.body.style.height = vv.height + "px";
-      document.body.style.top = vv.offsetTop + "px";
-      if (footer) footer.hidden = vv.height < maxH - 120;
-      window.scrollTo(0, 0);
-      scrollDown();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        maxH = Math.max(maxH, vv.height);
+        document.body.style.height = vv.height + "px";
+        document.body.style.top = vv.offsetTop + "px";
+        if (footer) footer.hidden = vv.height < maxH - 120;
+        scrollDown();
+      });
     };
     vv.addEventListener("resize", fit);
-    vv.addEventListener("scroll", fit);
     fit();
   }
 }catch(e){}
