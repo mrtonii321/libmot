@@ -518,18 +518,30 @@ function answerPolicy(text){
   bot(esc(best.answer) + "<br><span class='note'>Type MENU for options.</span>");
 }
 
+async function postRetry(url, body){
+  let last = null;
+  for (let i = 0; i < 2; i++){
+    try{
+      const r = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if (r.ok || i === 1) return r;
+      last = r;
+    }catch(e){ if (i === 1) throw e; }
+    await new Promise(res => setTimeout(res, 800));
+  }
+  return last;
+}
 async function askAI(text){
   bot("Let me check the published policies…");
   try{
-    const r = await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:text})});
+    const r = await postRetry("/api/ask", {question:text});
     const data = r.ok ? await r.json() : null;
     if (data && data.ok && data.answer){
       bot(esc(data.answer), [linkBtn("Open libmot.com", BOOKING_PAGE), linkBtn("Full terms", TERMS_PAGE), menuBtn()]);
       return;
     }
   }catch(e){}
-  bot("I can't answer that from the published policies. Please check libmot.com or call customer service on " + CS + ".",
-    [linkBtn("Open libmot.com", BOOKING_PAGE), linkBtn("Full terms", TERMS_PAGE), menuBtn()]);
+  bot("I couldn't get an answer to that just now. Tap Try again to ask once more, or call customer service on " + CS + ".",
+    [{label:"Try again", action:()=>askAI(text)}, linkBtn("Open libmot.com", BOOKING_PAGE), menuBtn()]);
 }
 
 function isGreeting(t){
@@ -628,15 +640,15 @@ function listOneSide(origin, destination){
 
 async function classify(text){
   try{
-    const r = await fetch("/api/intent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+    const r = await postRetry("/api/intent", {text});
     if (!r.ok) return {error: r.status};
     const d = await r.json();
     return d && d.ok && d.intent ? d : {error: "bad_reply"};
   }catch(e){ return {error: "network"}; }
 }
-function notResponding(){
-  bot("I can't answer typed questions right now. Please try again in a few minutes, or use the menu below. For urgent help, call customer service on " + CS + ".",
-    [menuBtn(), linkBtn("Open libmot.com", BOOKING_PAGE)]);
+function notResponding(text){
+  bot("I couldn't understand that just now. Tap Try again to send it once more, or use the menu. For urgent help, call customer service on " + CS + ".",
+    [{label:"Try again", action:()=>handle(text)}, menuBtn()]);
 }
 function dispatch(c, t){
   switch(c.intent){
@@ -727,7 +739,7 @@ async function handle(text){
   if (mode==="suggest"){ handleRules(text); return; }
   mode = null;
   const c = await classify(t);
-  if (c.error){ notResponding(); return; }
+  if (c.error){ notResponding(t); return; }
   dispatch(c, t);
 }
 
