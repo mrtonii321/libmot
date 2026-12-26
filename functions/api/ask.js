@@ -20,6 +20,21 @@ const SENSITIVE = /(\d[ -]?){12,}|\b(pin|otp|cvv)\b|account number|bank account|
 // Answer text that states something the demo must never state.
 const BAD_OUT = /₦|\bN\s?\d|\bkg\b|kilogram|\b(fare|price|cost|charter|discount|seat)s?\b[^.]*\d|\d{1,2}[:.]\d{2}\s?(am|pm)?|whats\s?app|ussd|bank transfer/i;
 
+// Tries Gemini again once if the first try fails for a temporary reason.
+async function geminiFetch(url, init) {
+  let r = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      r = await fetch(url, init);
+      if (r.ok || ![429, 500, 502, 503, 504].includes(r.status)) return r;
+    } catch (e) {
+      if (attempt === 1) throw e;
+    }
+    await new Promise((res) => setTimeout(res, 700));
+  }
+  return r;
+}
+
 const SYSTEM = `You are the customer-care helper in an unofficial demo for Libra Motors, a Nigerian intercity bus company. The demo is not affiliated with Libra Motors.
 Rules:
 1. Answer only from the REFERENCE below. If it does not cover the question, say you don't have that in the published policies, and give customer service on ${CS} or the main line ${MAIN}.
@@ -60,7 +75,7 @@ export async function onRequestPost(context) {
   const model = context.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
   try {
-    const r = await fetch(
+    const r = await geminiFetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
       {
         method: "POST",
@@ -89,4 +104,3 @@ export async function onRequestPost(context) {
     return json({ ok: false }, 502);
   }
 }
- 
