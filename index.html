@@ -53,6 +53,10 @@ button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;backgroun
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--me-fg);font-weight:600}button.primary:hover{background:var(--accent-dark)}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a{color:var(--accent)}
+button:disabled{opacity:.6;cursor:default}
+button.chosen{opacity:1;border-color:var(--accent);color:var(--accent);font-weight:600}
+button.chosen:disabled{opacity:1}
+.chose{color:var(--muted);font-size:14px;margin:4px 0}
 .section-divider{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:13px;color:var(--muted)}
 .section-divider::before,.section-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 form{display:flex;gap:8px;padding-block:10px;border-top:1px solid var(--line);background:var(--card)}
@@ -98,6 +102,7 @@ const log = $("log");
 let session = newSession();
 let gps = null;
 let flow = null;
+let welcomeNext = false;
 let mode = null;
 let failCount = 0, lastFailed = null;
 let closed = false;
@@ -117,7 +122,7 @@ function hav(lat1,lng1,lat2,lng2){
   return 2*R*Math.asin(Math.sqrt(a));
 }
 
-const SAVED_KINDS = ["vote","suggest","unresolved"];
+const SAVED_KINDS = ["vote","suggest","unresolved","tap"];
 function record(kind, feature, answer, text){
   if (!SAVED_KINDS.includes(kind)) return;
   try{
@@ -136,15 +141,34 @@ function addMsg(html, cls){
   scrollDown();
   return d;
 }
+// Action buttons disappear once the next message arrives. Links stay live.
+function retireOldButtons(){
+  log.querySelectorAll(".btns").forEach(row => {
+    row.querySelectorAll("button:not([data-link])").forEach(b => b.remove());
+    if (!row.querySelector("button")) row.remove();
+  });
+}
 function bot(html, buttons){
+  retireOldButtons();
   const d=addMsg(html,"bot");
+  if (welcomeNext){ d.classList.add("welcome"); welcomeNext = false; }
   if (buttons && buttons.length){
     const row=document.createElement("div"); row.className="btns";
     buttons.forEach(b=>{
       const el=document.createElement("button");
       el.type="button"; el.textContent=b.label;
       if (b.primary) el.className="primary";
-      el.addEventListener("click",()=>{ resetIdle(); b.action(); });
+      if (b.link) el.dataset.link="1";
+      el.addEventListener("click",()=>{
+        resetIdle();
+        if (b.link){ b.action(); return; }
+        // A tap works like typing the label: the buttons go, the welcome line goes, the label stays as the passenger's message.
+        row.querySelectorAll("button:not([data-link])").forEach(x => x.remove());
+        if (!row.querySelector("button")) row.remove();
+        log.querySelectorAll(".welcome").forEach(x => x.remove());
+        addMsg(esc(b.label), "me");
+        b.action();
+      });
       row.appendChild(el);
     });
     d.appendChild(row);
@@ -152,10 +176,12 @@ function bot(html, buttons){
   scrollDown();
   return d;
 }
-function linkBtn(label, url){ return {label, action:()=>window.open(url,"_blank","noopener")}; }
+function linkBtn(label, url){ return {label, link:true, action:()=>window.open(url,"_blank","noopener")}; }
 function menuBtn(){ return {label:"MENU", action:()=>showWelcome(true)}; }
 function startSection(title){
   flow = null;
+  record("tap", title);
+  retireOldButtons();
   const d=document.createElement("div");
   d.className="section-divider";
   d.textContent=title;
@@ -177,6 +203,7 @@ function showWelcome(fromMenu){
   mode=null;
   flow=null;
   if (fromMenu) record("menu","menu");
+  welcomeNext = true;
   bot(
     "Find your nearest terminal, check if your route is listed, or get help with booking and policies.<br><br>" +
     "What do you need help with?<br>" +
@@ -233,8 +260,8 @@ function vote(feature, label){
 }
 function voteButtons(feature){
   return [
-    {label:"Yes, I want it", action:()=>{ record("vote",feature,"yes"); bot("Thanks for your answer. Type MENU for options."); }},
-    {label:"No, not needed", action:()=>{ record("vote",feature,"no"); bot("Thanks for your answer. Type MENU for options."); }},
+    {label:"Yes, I want it", choice:true, action:()=>{ record("vote",feature,"yes"); bot("Thanks for your answer. Type MENU for options."); }},
+    {label:"No, not needed", choice:true, action:()=>{ record("vote",feature,"no"); bot("Thanks for your answer. Type MENU for options."); }},
     menuBtn()
   ];
 }
@@ -477,6 +504,7 @@ async function findTerminal(origin, destText){
   const opts = hits.slice(0,3);
   bot("I found a few places with that name. Which one?", opts.map((h,i)=>({
     label: h.display_name.split(",").slice(0,3).map(s=>s.trim()).join(", "),
+    choice: true,
     action: ()=>{ record("ambiguity","option "+(i+1)); failCount=0; lastFailed=null;
       const label = h.display_name.split(",").slice(0,3).map(s=>s.trim()).join(", ");
       answerNearest(h.lat, h.lon, label, destText); }
