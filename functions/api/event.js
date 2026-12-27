@@ -1,9 +1,9 @@
-// Saves votes, suggestions and unresolved place names to Supabase.
+// Saves votes, suggestions, unresolved place names and main menu taps (feature name only) to Supabase.
 // Stores no names, phone numbers, ticket IDs or exact coordinates.
 // Needs two Cloudflare Pages environment variables: SUPABASE_URL and SUPABASE_SERVICE_KEY.
 
-// Only these are saved. Menu taps, lookups and page views are not logged.
-const KINDS = ["vote", "suggest", "unresolved"];
+// Only these are saved. Lookups and page views are not logged.
+const KINDS = ["vote", "suggest", "unresolved", "tap"];
 const FEATURES = /^[a-z0-9_ ]{0,40}$/i;
 
 const json = (obj, status = 200) =>
