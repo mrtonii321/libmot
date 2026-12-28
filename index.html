@@ -713,7 +713,12 @@ function askWhich(place){
 }
 function routeOrTerminal(t){
   const place = singlePlace(t);
-  if (!place) return false;
+  if (!place){
+    // One word that is close to a known place, such as "Laggos": offer the closest match.
+    const guess = t.trim().split(/\s+/).length === 1 && !placeKnown(t) ? closeName(t) : null;
+    if (guess){ flowFallback(t, guess); return true; }
+    return false;
+  }
   if (TERMINAL_WORD.test(t) || (!ROUTE_WORD.test(t) && flow === "find")){
     if (!stateListing(place)) findTerminal(place, null);
     return true;
