@@ -122,7 +122,7 @@ function hav(lat1,lng1,lat2,lng2){
   return 2*R*Math.asin(Math.sqrt(a));
 }
 
-const SAVED_KINDS = ["vote","suggest","unresolved","tap"];
+const SAVED_KINDS = ["vote","suggest","unresolved","tap","pageview","route"];
 function record(kind, feature, answer, text){
   if (!SAVED_KINDS.includes(kind)) return;
   try{
@@ -219,7 +219,7 @@ function showWelcome(fromMenu){
 function showCheckRoute(){
   mode=null;
   flow="route";
-  bot("Type two places, for example \"Aba to Lagos\". Type one place to see the routes from or to it.", [menuBtn()]);
+  bot("Type two places, for example \"Onitsha to Lagos\". Type one place to see the routes from or to it.", [menuBtn()]);
 }
 function showBooking(){
   mode=null;
@@ -518,6 +518,7 @@ function routeCheck(a, b){
   if (!oKeys.length || !dKeys.length) return false;
   const pairs = R.routePairs(D, oKeys, dKeys);
   if (pairs.length){
+    record("route","route","listed");
     const lines = pairs.map(([o,d]) => esc(D.stops[o].name) + " to " + esc(D.stops[d].name));
     bot("Yes. These routes are on the booking list I have:<br>" + lines.join("<br>") +
       "<br>Check your date on libmot.com or the app for times and fares.",
@@ -526,9 +527,11 @@ function routeCheck(a, b){
   }
   const A = esc(a), B = esc(b);
   if (R.routePairs(D, dKeys, oKeys).length){
+    record("route","route","reverse only");
     bot("I don't see " + A + " to " + B + " in the booking list I have, though the reverse trip is listed. Please check the booking page for your date, or ask customer service on " + CS + ".");
     return true;
   }
+  record("route","route","not listed");
   bot("I don't see " + A + " to " + B + " in the booking list I have. Please check the booking page for the latest routes, or ask customer service on " + CS + ".");
   return true;
 }
@@ -830,8 +833,10 @@ function resetIdle(){
   }, CLOSE_MS);
 }
 
+let firstLoad = true;
 function startOver(){
   session = newSession();
+  if (firstLoad){ firstLoad = false; record("pageview","welcome"); }
   gps = null; mode = null; failCount = 0; lastFailed = null; closed = false;
   $("input").disabled = false; $("send").disabled = false;
   log.innerHTML = "";
