@@ -2,8 +2,8 @@
 // Stores no names, phone numbers, ticket IDs or exact coordinates.
 // Needs two Cloudflare Pages environment variables: SUPABASE_URL and SUPABASE_SERVICE_KEY.
 
-// Only these are saved. Lookups and page views are not logged.
-const KINDS = ["vote", "suggest", "unresolved", "tap"];
+// Only these are saved. Page views count only on load; route answers are counted by answer, never by place name.
+const KINDS = ["vote", "suggest", "unresolved", "tap", "pageview", "route"];
 const FEATURES = /^[a-z0-9_ ]{0,40}$/i;
 
 const json = (obj, status = 200) =>
